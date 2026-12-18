@@ -1,65 +1,131 @@
-# Buschedule · Horarios de transporte
+<div align="center">
 
-App web instalable (PWA) para consultar los horarios que usa la familia en la Bahía de Cádiz. Funciona igual en iPhone y Android y sin conexión.
+<img src="docs/icons/icon-192.png" width="96" alt="Icono de Buschedule">
 
-- **Urbano de San Fernando** (líneas 1 y 2): salidas desde las cabeceras.
-- **Interurbano San Fernando ↔ Cádiz** (M-010 y M-011): hora en cada parada, eligiendo dónde se sube y dónde se baja.
-- **Tren Cercanías C1**: por defecto San Fernando-Bahía Sur ↔ El Puerto de Santa María (no Valdelagrana), con todas las demás estaciones disponibles.
+# Buschedule
 
-## Cómo se usa
+**Horarios de autobús urbano, interurbano y Cercanías en la Bahía de Cádiz, en una app sencilla para toda la familia.**
 
-1. Pantalla de inicio: **Mis trayectos** muestra las próximas 3 salidas de cada trayecto guardado.
-2. **Buscar un trayecto**: elige transporte, "Salgo de…" y "Voy a…". El botón **Invertir** cambia el sentido.
-3. **Otro día u hora** para planificar. **Ver todas las salidas del día** muestra la lista completa.
-4. **Guardar este trayecto** lo deja en la pantalla de inicio.
+[![Horarios actualizados](https://github.com/Azucarete/buschedule/actions/workflows/update-data.yml/badge.svg)](https://github.com/Azucarete/buschedule/actions/workflows/update-data.yml)
+[![Web](https://img.shields.io/badge/web-azucarete.github.io%2Fbuschedule-112231?logo=githubpages&logoColor=white)](https://azucarete.github.io/buschedule/)
+[![PWA](https://img.shields.io/badge/PWA-iOS%20%26%20Android-d63a2c)](#-instalar-en-el-móvil)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-1f8a4c)](LICENSE)
+[![Versión](https://img.shields.io/github/v/release/Azucarete/buschedule?color=2a6fdb)](https://github.com/Azucarete/buschedule/releases)
 
-Instalar en el móvil (cuando esté publicada):
-- **iPhone (Safari):** Compartir → *Añadir a pantalla de inicio*.
-- **Android (Chrome):** menú ⋮ → *Instalar aplicación* / *Añadir a pantalla de inicio*.
+[**Abrir la app →**](https://azucarete.github.io/buschedule/)
 
-## Cómo funciona
+</div>
 
+---
+
+## ✨ Qué es
+
+Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tiendas de aplicaciones, sin cuentas y **sin conexión**. Está pensada para consultar rápido los transportes que se usan a diario en San Fernando (Cádiz): letra grande, botones grandes y pocas pantallas.
+
+| | Transporte | Qué muestra |
+|---|---|---|
+| 🚌 | **Urbano de San Fernando** (líneas 1 y 2) | Salidas desde las cabeceras |
+| 🚍 | **Interurbano San Fernando ↔ Cádiz** (M-010 y M-011) | Hora en cada parada; eliges dónde subes y dónde bajas |
+| 🚆 | **Cercanías C1** (Cádiz – Jerez) | Todas las estaciones; por defecto **San Fernando-Bahía Sur ↔ El Puerto de Santa María** |
+
+## 📱 Capturas
+
+<div align="center">
+<table>
+<tr>
+<td align="center"><img src="assets/screenshots/01-inicio.jpg" width="220" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Próximas salidas de tus trayectos</sub></td>
+<td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="220" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Origen y destino a tu elección</sub></td>
+<td align="center"><img src="assets/screenshots/03-urbano.jpg" width="220" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Salidas desde cabecera</sub></td>
+<td align="center"><img src="assets/screenshots/04-festivos.jpg" width="220" alt="Sección de festivos"><br><sub><b>Festivos</b><br>Días con horario de domingo</sub></td>
+</tr>
+</table>
+</div>
+
+## 🚀 Funciones
+
+- **Mis trayectos:** guarda tus recorridos habituales y ve las **próximas 3 salidas** nada más abrir la app.
+- **Origen y destino libres:** elige cualquier parada de salida y de llegada; el botón **Invertir** cambia el sentido.
+- **Otro día u hora:** planifica con antelación y consulta todas las salidas del día.
+- **Festivos:** autobuses con horario de domingo en los días festivos, con la lista a la vista y aviso de los que faltan por cargar.
+- **Sin conexión:** guarda los últimos horarios en el móvil.
+- **Siempre al día:** una tarea automática actualiza los horarios cada día.
+- **Tema claro y oscuro** automático.
+
+## 📲 Instalar en el móvil
+
+<img src="assets/qr-app.png" width="140" align="right" alt="Código QR de la app">
+
+Abre la app con el enlace o escaneando el QR y añádela a la pantalla de inicio:
+
+- **iPhone (Safari):** botón *Compartir* → **Añadir a pantalla de inicio**.
+- **Android (Chrome):** menú ⋮ → **Instalar aplicación** (o *Añadir a pantalla de inicio*).
+
+Enlace: **https://azucarete.github.io/buschedule/**
+
+<br clear="right">
+
+## 🧩 Cómo funciona
+
+```mermaid
+flowchart LR
+    R["🚆 Renfe<br/>GTFS abierto"] --> S
+    C["🚍 Consorcio Bahía de Cádiz<br/>tablas web"] --> S
+    U["🚌 Tranvía de Cádiz a San Fernando<br/>PDF de horarios"] --> S
+    S["scripts/build_data.py"] --> J[("docs/data/schedules.json")]
+    G["GitHub Actions<br/>cada día"] -. ejecuta .-> S
+    J --> A["docs/ · PWA"]
+    A --> M["📱 Móviles de la familia"]
 ```
-docs/                  La app (HTML/CSS/JS sin dependencias). Es lo que se publica.
-  data/schedules.json  Horarios (generado, no editar a mano)
-config/sources.json    Fuentes y líneas/estaciones que se usan
-config/holidays.json   Festivos (los autobuses circulan como en domingo)
-scripts/build_data.py  Descarga y convierte las fuentes → docs/data/schedules.json
-scripts/make_icons.py  Genera los iconos (solo si se cambia el diseño)
-.github/workflows/     Tarea diaria que ejecuta el script y guarda los cambios
-```
 
-Fuentes oficiales:
+- Es una **web estática**: HTML, CSS y JavaScript sin dependencias ni paso de compilación, alojada en GitHub Pages.
+- Un script de Python convierte las tres fuentes en un único JSON. Cada transporte se procesa por separado: **si una fuente falla o cambia de formato, se conservan los datos anteriores de ese transporte** y la tarea termina en rojo (GitHub avisa por correo).
+- Un *service worker* hace que la app abra al instante y funcione sin cobertura.
+
+### Fuentes de datos
 
 | Transporte | Fuente | Formato |
 |---|---|---|
-| Tren | Renfe, datos abiertos (GTFS) | zip; cubre solo ~30 días, por eso se regenera cada día |
-| Interurbano | Portal del Consorcio de Transportes Bahía de Cádiz (siu.cmtbc.es) | tablas HTML |
-| Urbano | Web de Tranvía de Cádiz a San Fernando y Carraca | PDF ("Horarios en vigor") |
+| Tren | [Renfe, datos abiertos](https://datos.gob.es/es/catalogo/ea0003337-horarios-cercanias1) | GTFS (zip); cubre ~30 días, por eso se regenera a diario |
+| Interurbano | [Portal del Consorcio de Transportes Bahía de Cádiz](https://siu.cmtbc.es/es/lineas.php) | Tablas HTML |
+| Urbano | [Tranvía de Cádiz a San Fernando y Carraca](https://tranviadecadizasanfernandoycarraca.es/lineas-urbanas-de-san-fernando) | PDF de "Horarios en vigor" |
 
-Si una fuente falla o cambia de formato, el script **conserva los datos anteriores de ese transporte** y la tarea de GitHub termina en rojo (GitHub avisa por correo).
+## 🛠️ Desarrollo
 
-## Ejecutar en local
+```
+docs/                  La app (es lo que se publica en GitHub Pages)
+  data/schedules.json  Horarios generados (no editar a mano)
+config/sources.json    Fuentes, líneas y estaciones
+config/holidays.json   Festivos (fechas, nombres y avisos pendientes)
+scripts/build_data.py  Descarga y convierte las fuentes
+scripts/make_icons.py  Genera los iconos
+.github/workflows/     Actualización diaria de los horarios
+assets/                Capturas y QR de este README
+```
+
+Ejecutar en local (Windows / PowerShell):
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\pip install -r scripts\requirements.txt
 .venv\Scripts\python scripts\build_data.py      # regenera los horarios
-python -m http.server 8765 --directory docs     # ver la app en http://localhost:8765
+python -m http.server 8765 --directory docs     # abre http://localhost:8765
 ```
 
-## Publicar (GitHub Pages)
+Más detalle del modelo de datos y las particularidades de cada fuente en [AGENTS.md](AGENTS.md).
 
-1. Subir el proyecto a un repositorio de GitHub.
-2. *Settings → Pages → Deploy from a branch* → rama `main`, carpeta `/docs`.
-3. *Settings → Actions → General → Workflow permissions* → **Read and write**.
-4. Comprobar tras la primera ejecución diaria que Pages se republica con los datos nuevos (si no, lanzar la tarea a mano desde *Actions*).
+## 🔧 Mantenimiento
 
-## Mantenimiento
+- **Festivos:** no se actualizan solos. Cuando se publiquen los festivos locales de San Fernando de cada año (BOJA / Ayuntamiento), añadir fecha y nombre en `config/holidays.json` y quitar el texto de `pendientes`. La app avisa en **Festivos** mientras falten.
+- **Urbano:** si cambia el formato de la web o de los PDF, el script falla con un mensaje claro y la app sigue con los últimos datos buenos.
+- **Despliegue:** *Settings → Pages* → rama `main`, carpeta `/docs`; y *Settings → Actions → General → Workflow permissions* → **Read and write**.
 
-- **Festivos:** no se actualizan solos. Al publicarse los festivos locales de San Fernando de cada año (BOJA / Ayuntamiento), añadir fecha y nombre en `config/holidays.json` (`dates` y `names`) y quitar o editar el texto de `pendientes`. La app los muestra en **Festivos** (pantalla de inicio) y, mientras `pendientes` tenga texto, avisa de que faltan. Ahora faltan los 2 locales de 2027.
-- **Urbano:** si la web cambia de formato o las cabeceras de los PDF, el script falla con un mensaje claro y la app sigue con los datos anteriores. En el urbano solo constan las salidas desde las cabeceras (así lo usa la familia: la hora de bajada se estima a partir de ahí).
-- **Línea 1, sábados:** el PDF mezcla "sábados, domingos y festivos con C. Comercial abierto". La app lo trata como sábado y avisa de que en domingos y festivos con el centro comercial abierto hay que mirar el PDF.
-- **Salidas marcadas (Línea 2):** las que llegan hasta/desde Villa Pepi o Factoría se marcan como "recorrido especial".
+## ⚠️ Limitaciones conocidas
 
-Los horarios son una ayuda: ante cualquier duda, manda la web oficial del operador.
+- Son horarios **teóricos**, sin tiempo real ni incidencias. Ante cualquier duda, manda la web oficial del operador.
+- **Urbano:** solo constan las salidas desde las cabeceras; la hora en paradas intermedias no se publica.
+- **Línea 1, domingos y festivos con el Centro Comercial abierto:** hay salidas extra que solo constan en el PDF oficial.
+- Aún faltan los **2 festivos locales de San Fernando de 2027**.
+
+## 📄 Licencia
+
+Código bajo licencia [MIT](LICENSE). Los datos de horarios pertenecen a sus operadores (Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca) y se rigen por sus propias condiciones. Proyecto personal sin vinculación con ninguno de ellos.
