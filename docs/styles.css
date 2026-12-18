@@ -97,7 +97,8 @@ button.card { width: 100%; text-align: left; font: inherit; color: inherit; bord
 .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; border-top: 8px solid var(--accent); }
 label { display: block; font-weight: 700; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
 select, input[type=date], input[type=time] {
-  width: 100%; min-height: 58px; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--bg);
+  display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 58px;
+  -webkit-appearance: none; appearance: none; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--bg);
   border: 2px solid var(--line); border-radius: 18px; padding: 8px 12px;
 }
 select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent, var(--brand)) 60%, transparent); outline-offset: 2px; }
@@ -109,8 +110,9 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
 .btn.primary { background: var(--cta); border-color: transparent; color: #fff; }
 @media (prefers-color-scheme: dark) { .btn.primary { color: #091723; } }
 .btn.block { width: 100%; }
-.row { display: flex; gap: 10px; }
-.row > * { flex: 1; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.row > * { min-width: 0; }
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 .seg { display: flex; background: var(--mint); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 14px; }
 .seg button { flex: 1; min-height: 46px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
@@ -135,8 +137,9 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
 .day-title { font-weight: 700; margin: 6px 4px 10px; color: var(--muted); }
 
 /* Pie */
-footer { padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); color: var(--muted); font-size: .85rem; }
-footer .btn { min-height: 44px; font-size: .9rem; margin: 10px 8px 0 0; }
+footer { padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); color: var(--muted); font-size: .85rem; text-align: center; }
+footer > div { margin-bottom: 6px; }
+footer .btn { display: block; min-height: 48px; font-size: .95rem; margin: 16px auto 0; }
 footer a { color: inherit; }
 #toast {
   position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
@@ -148,3 +151,27 @@ footer a { color: inherit; }
 .notice.small { font-size: .85rem; margin: 14px 0; }
 .notice p { margin: 0 0 6px; }
 .notice p:last-child { margin: 0; }
+
+/* Móviles estrechos: Día y Hora en vertical para que nunca se corten */
+@media (max-width: 359px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .seg button { font-size: .95rem; }
+}
+
+/* Iconos propios (SVG) */
+.icon { display: inline-flex; align-items: center; justify-content: center; flex: none; vertical-align: middle; }
+.icon svg { display: block; }
+.top-ico { display: inline-flex; width: 48px; height: 48px; border-radius: 16px; align-items: center; justify-content: center; background: rgba(255,255,255,.14); flex: none; }
+.card .net { display: flex; align-items: center; gap: 6px; color: var(--accent); }
+.card .net .icon { margin-right: 0; }
+.net-btn .ico { width: 56px; height: 56px; border-radius: 18px; flex: none; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--card)); }
+.net-btn span:not(.ico):not(.icon) { display: block; }
+.net-btn .icon { vertical-align: -3px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.block { display: flex; }
+.fav-remove { display: grid; place-items: center; }
+.route .arrow { display: inline-flex; }
+.warn { display: flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.notice .icon { margin-right: 6px; vertical-align: -3px; }
+.net-btn .ico .icon { color: var(--accent); }
+.net-btn .icon { color: inherit; }

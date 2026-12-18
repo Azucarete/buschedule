@@ -1,7 +1,7 @@
 /* Service worker: la app funciona sin conexión.
    - Datos (data/*.json): primero red, y si no hay conexión, la última copia guardada.
    - Resto (HTML/CSS/JS/iconos): se sirve la copia guardada y se actualiza en segundo plano. */
-const CACHE = 'buschedule-v4';
+const CACHE = 'buschedule-v7';
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

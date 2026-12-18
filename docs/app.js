@@ -3,10 +3,32 @@
 'use strict';
 
 const NET_STYLE = {
-  urbano: { icon: '🚌', accent: 'var(--urbano)' },
-  interurbano: { icon: '🚍', accent: 'var(--interurbano)' },
-  tren: { icon: '🚆', accent: 'var(--tren)' },
+  urbano: { icon: 'bus', accent: 'var(--urbano)' },
+  interurbano: { icon: 'coach', accent: 'var(--interurbano)' },
+  tren: { icon: 'train', accent: 'var(--tren)' },
 };
+
+/* Iconos propios: trazo uniforme de 1.8 en una rejilla de 24, color = el del texto (currentColor). */
+const ICONS = {
+  bus: '<rect x="4.5" y="3.5" width="15" height="14" rx="3"/><path d="M4.5 11.5h15M9 6.5h6M7.5 17.5V20M16.5 17.5V20"/><circle cx="8.3" cy="14.5" r=".9" fill="currentColor" stroke="none"/><circle cx="15.7" cy="14.5" r=".9" fill="currentColor" stroke="none"/>',
+  coach: '<rect x="2.5" y="5" width="19" height="11.5" rx="2.5"/><path d="M2.5 11h19M8.8 5v6M15.2 5v6"/><circle cx="7.5" cy="17.5" r="1.9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="17.5" r="1.9" fill="currentColor" stroke="none"/>',
+  train: '<rect x="5.5" y="3" width="13" height="14.5" rx="4"/><path d="M5.5 10.5h13M12 3v7.5M8.5 17.5L6.5 21M15.5 17.5l2 3.5"/><circle cx="9" cy="14.2" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="14.2" r=".9" fill="currentColor" stroke="none"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  arrow: '<path d="M5 12h14M13.5 6.5L19 12l-5.5 5.5"/>',
+  swap: '<path d="M7.5 20V4M4 7.5L7.5 4 11 7.5M16.5 4v16M13 16.5l3.5 3.5 3.5-3.5"/>',
+  star: '<path d="M12 3.6l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9L12 17l-5.3 2.8 1.1-5.9-4.3-4.1 5.9-.8z"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  chevron: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  alert: '<path d="M12 4L2.9 19.8h18.2z"/><path d="M12 10v4.3"/><circle cx="12" cy="16.9" r=".9" fill="currentColor" stroke="none"/>',
+};
+function icon(name, size = 22, filled = false) {
+  const span = document.createElement('span');
+  span.className = 'icon';
+  span.setAttribute('aria-hidden', 'true');
+  // Marcado estático y propio (nunca datos externos), por eso innerHTML es seguro aquí.
+  span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
+  return span;
+}
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
 
@@ -171,9 +193,10 @@ function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
 window.addEventListener('hashchange', () => { when = null; showAll = false; window.scrollTo(0, 0); render(); });
 
 /* ---------------------------------------------------------------- vistas */
-function header(title, sub, back) {
+function header(title, sub, back, ico) {
   return h('header', { class: 'top' },
-    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => go('#/') }, '‹') : null,
+    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => go('#/') }, icon('chevron', 26)) : null,
+    ico ? h('span', { class: 'top-ico' }, icon(ico, 28)) : null,
     h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null));
 }
 
@@ -199,9 +222,9 @@ function renderHome() {
       h('button', {
         class: 'fav-remove', 'aria-label': 'Quitar trayecto',
         onclick: (e) => { e.stopPropagation(); if (confirm('¿Quitar este trayecto de tus favoritos?')) { favs = favs.filter((x) => !sameFav(x, f)); saveFavs(); render(); } },
-      }, '✕'),
-      h('div', { class: 'net' }, `${st.icon} ${net.name}`),
-      h('div', { class: 'route' }, stopName(net, f.from), h('span', { class: 'arrow' }, '→'), stopName(net, f.to)),
+      }, icon('close', 20)),
+      h('div', { class: 'net' }, icon(st.icon, 18), net.name),
+      h('div', { class: 'route' }, stopName(net, f.from), h('span', { class: 'arrow' }, icon('arrow', 18)), stopName(net, f.to)),
       next.length
         ? h('div', { class: 'chips' }, next.map((r, i) => h('div', { class: 'chip' + (i === 0 ? ' first' : '') },
           fmt(r.abs), h('small', null, i === 0 ? relative(r.abs, nowMin) : (dayWord(r.abs, now) || r.line.id)))))
@@ -218,13 +241,13 @@ function renderHome() {
       h('div', { class: 'nets' }, DATA.networks.map((n) => {
         const st = NET_STYLE[n.id];
         return h('button', { class: 'net-btn', style: `--accent:${st.accent}`, onclick: () => go(hashFor(n.id, '', '')) },
-          h('span', { class: 'ico' }, st.icon), h('div', null, h('b', null, n.name), h('span', null, n.subtitle)));
+          h('span', { class: 'ico' }, icon(st.icon, 30)), h('div', null, h('b', null, n.name), h('span', null, n.subtitle)));
       })),
       h('h2', null, 'Festivos'),
       h('button', { class: 'net-btn', style: '--accent:var(--cta)', onclick: () => go('#/festivos') },
-        h('span', { class: 'ico' }, '📅'),
+        h('span', { class: 'ico' }, icon('calendar', 30)),
         h('div', null, h('b', null, 'Días festivos'),
-          h('span', null, holidaysPending ? '⚠ Faltan festivos por añadir' : 'Los autobuses van con horario de domingo')))),
+          h('span', null, holidaysPending ? [icon('alert', 15), ' Faltan festivos por añadir'] : 'Los autobuses van con horario de domingo')))),
     footer());
 }
 
@@ -273,7 +296,7 @@ function renderSearch(r) {
     h('div', { class: 'time' }, fmt(x.dep)),
     h('div', { class: 'meta' },
       h('span', { class: 'badge' }, x.line.id), x.arr != null ? ['llega ', h('b', null, fmt(x.arr))] : 'cabecera',
-      x.trip.n ? h('div', null, '⚠ ' + x.trip.n) : null),
+      x.trip.n ? h('div', { class: 'warn' }, icon('alert', 15), x.trip.n) : null),
     h('div', { class: 'when' }, abs != null ? [relative(abs, nowMin), dayWord(abs, now) ? h('small', null, dayWord(abs, now)) : null] : null));
 
   let results;
@@ -286,14 +309,14 @@ function renderSearch(r) {
   }
 
   return h('div', { style: `--accent:${st.accent}` },
-    header(`${st.icon} ${net.name}`, net.subtitle, true),
+    header(net.name, net.subtitle, true, st.icon),
     h('main', null,
       h('div', { class: 'panel' },
         h('label', { for: 'from' }, 'Salgo de'),
         h('select', { id: 'from', onchange: (e) => change(e.target.value, to) }, optionsFor(origins, from)),
         h('div', { class: 'swap-row' },
           h('button', { class: 'btn', 'aria-label': 'Invertir origen y destino',
-            onclick: () => { const rr = reachable(net, to, iso); if (rr.has(from)) change(to, from); else toast('Ese trayecto no tiene sentido inverso en esta línea.'); } }, '⇅ Invertir')),
+            onclick: () => { const rr = reachable(net, to, iso); if (rr.has(from)) change(to, from); else toast('Ese trayecto no tiene sentido inverso en esta línea.'); } }, icon('swap', 20), 'Invertir')),
         h('label', { for: 'to' }, 'Voy a'),
         h('select', { id: 'to', onchange: (e) => change(from, e.target.value) }, optionsFor(dests, to)),
         h('div', { class: 'seg' },
@@ -308,7 +331,7 @@ function renderSearch(r) {
               const f = { net: net.id, from, to };
               if (isFav) favs = favs.filter((x) => !sameFav(x, f)); else favs.push(f);
               saveFavs(); toast(isFav ? 'Trayecto quitado de favoritos' : 'Trayecto guardado en la pantalla de inicio'); render();
-            } }, isFav ? '★ Guardado' : '☆ Guardar este trayecto'))),
+            } }, icon('star', 20, isFav), isFav ? 'Guardado' : 'Guardar este trayecto'))),
       h('div', { style: 'height:14px' }),
       warnings.map((n) => h('div', { class: 'notice' }, n)),
       results,
@@ -321,9 +344,9 @@ function renderHolidays() {
   const today = isoOf(new Date());
   const list = [...holidays].filter((d) => d >= today).sort();
   return h('div', null,
-    header('📅 Festivos', 'Días con horario de domingo en autobús', true),
+    header('Festivos', 'Días con horario de domingo en autobús', true, 'calendar'),
     h('main', null,
-      holidaysPending ? h('div', { class: 'notice' }, h('b', null, '⚠ Pendiente: '), holidaysPending) : null,
+      holidaysPending ? h('div', { class: 'notice' }, icon('alert', 16), h('b', null, 'Pendiente: '), holidaysPending) : null,
       h('div', { class: 'notice small' }, 'En estos días el urbano y el interurbano circulan con el horario de domingos y festivos. El tren no depende de esta lista: Renfe indica sus fechas exactas.'),
       h('h2', null, 'Próximos festivos cargados'),
       list.length ? list.map((d) => h('div', { class: 'dep', style: '--accent:var(--cta)' },

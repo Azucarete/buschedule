@@ -16,7 +16,7 @@
   },
   "interurbano": {
     "name": "Interurbano",
-    "subtitle": "Consorcio · San Fernando ↔ Cádiz",
+    "subtitle": "Consorcio · San Fernando – Cádiz",
     "url": "https://siu.cmtbc.es/es/horarios_lineas_tabla.php?from=1&linea={linea}",
     "lines": [
       { "id": "M-010", "linea": 2, "name": "M-010 · por León Herrero" },

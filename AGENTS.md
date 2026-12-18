@@ -6,7 +6,8 @@ App familiar (PWA estática) con horarios de urbano e interurbano de San Fernand
 - **No hagas commit, push ni publicación sin que el usuario lo pida.**
 - Al cambiar algo que afecte al uso o al mantenimiento, actualiza antes `README.md` y este archivo.
 - Idioma de la app, comentarios y documentación: **español**. Interfaz pensada para personas mayores: letra grande, botones grandes, pocas pantallas.
-- Sin frameworks ni paso de compilación en `docs/`: HTML/CSS/JS plano. Todo texto que venga de fuentes externas se inserta con `textContent` (helper `h()`), nunca con `innerHTML`.
+- **Sin emojis** en la app, el README, el CHANGELOG ni las notas de release (preferencia del usuario: aspecto profesional). Los iconos son SVG propios definidos en `ICONS` de `docs/app.js` (trazo 1,8 en rejilla de 24, `currentColor`); para uno nuevo, añádelo ahí y úsalo con `icon(nombre, tamaño)`.
+- Sin frameworks ni paso de compilación en `docs/`: HTML/CSS/JS plano. Todo texto que venga de fuentes externas se inserta con `textContent` (helper `h()`), nunca con `innerHTML` (la única excepción es el marcado SVG estático de `icon()`).
 
 ## Versiones y releases
 - Versionado SemVer; cada versión tiene su entrada en `CHANGELOG.md` (formato Keep a Changelog, en español) y una release de GitHub con tag `vX.Y.Z` y las mismas notas.
