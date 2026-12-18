@@ -3,6 +3,11 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.0.3] - 2026-12-18
+
+### Corregido
+- En "Otro día u hora", la fecha y la hora quedan **centradas en horizontal y en vertical** dentro de sus cajas.
+
 ## [1.0.2] - 2026-12-18
 
 ### Corregido
@@ -44,6 +49,7 @@ Primera versión publicada.
 - Línea 1 del urbano: en domingos y festivos con el Centro Comercial abierto hay salidas extra que solo constan en el PDF oficial.
 - Faltan los 2 festivos locales de San Fernando de 2027 (aún no publicados).
 
+[1.0.3]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.0

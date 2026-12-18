@@ -29,7 +29,7 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.0.2'; // súbelo junto con CACHE en sw.js y el CHANGELOG
+const APP_VERSION = '1.0.3'; // súbelo junto con CACHE en sw.js y el CHANGELOG
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
 

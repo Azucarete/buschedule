@@ -112,7 +112,18 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
 .btn.block { width: 100%; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .row > * { min-width: 0; }
-input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+/* Fecha y hora: texto centrado en horizontal y en vertical dentro de su caja (también en iOS) */
+input[type=date], input[type=time] {
+  display: flex; align-items: center; justify-content: center;
+  height: 58px; padding: 0 12px; line-height: 1.2; text-align: center; text-align-last: center;
+}
+input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value {
+  display: block; margin: 0 auto; min-height: 1.2em; line-height: 1.2; text-align: center;
+}
+input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit,
+input[type=date]::-webkit-datetime-edit-fields-wrapper, input[type=time]::-webkit-datetime-edit-fields-wrapper {
+  padding: 0; margin: 0; text-align: center; line-height: 1.2;
+}
 .seg { display: flex; background: var(--mint); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 14px; }
 .seg button { flex: 1; min-height: 46px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
