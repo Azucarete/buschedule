@@ -1,0 +1,380 @@
+/* Buschedule — horarios de transporte (urbano, interurbano y tren).
+   Sin dependencias. Los datos vienen de data/schedules.json (generado por scripts/build_data.py). */
+'use strict';
+
+const NET_STYLE = {
+  urbano: { icon: '🚌', accent: 'var(--urbano)' },
+  interurbano: { icon: '🚍', accent: 'var(--interurbano)' },
+  tren: { icon: '🚆', accent: 'var(--tren)' },
+};
+const FAVS_KEY = 'buschedule.favs.v1';
+const DATA_URL = 'data/schedules.json';
+
+let DATA = null;
+let holidays = new Set();
+let holidayNames = {};
+let holidaysPending = '';
+let when = null; // null = ahora · {date:'YYYY-MM-DD', time:'HH:MM'}
+let showAll = false;
+
+/* ---------------------------------------------------------------- utilidades */
+const $app = document.getElementById('app');
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.setAttribute('style', v);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'selected' || k === 'disabled') el[k] = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(Infinity)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+const isoOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12, 0, 0); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmt = (min) => { const m = ((min % 1440) + 1440) % 1440; return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+const dayLong = (d) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+const dayShort = (d) => d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------------------------------------------------------------- favoritos */
+function loadFavs() {
+  try {
+    const raw = localStorage.getItem(FAVS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* sin almacenamiento */ }
+  // Primera vez: los dos sentidos del trayecto de tren habitual.
+  return [
+    { net: 'tren', from: '51406', to: '51400' },
+    { net: 'tren', from: '51400', to: '51406' },
+  ];
+}
+let favs = loadFavs();
+function saveFavs() { try { localStorage.setItem(FAVS_KEY, JSON.stringify(favs)); } catch (e) { /* ignorar */ } }
+const sameFav = (a, b) => a.net === b.net && a.from === b.from && a.to === b.to;
+
+/* ---------------------------------------------------------------- lógica de horarios */
+function dayType(iso) {
+  if (holidays.has(iso)) return 'sun';
+  const w = fromIso(iso).getDay();
+  return w === 0 ? 'sun' : w === 6 ? 'sat' : 'wd';
+}
+function activeBlock(line, iso) {
+  let best = null;
+  for (const b of line.blocks) if (b.from <= iso && (!best || b.from > best.from)) best = b;
+  return best;
+}
+function runs(net, trip, iso) {
+  if (trip.s) return (net.services[trip.s] || []).includes(iso);
+  return trip.w.includes(dayType(iso));
+}
+const stopName = (net, id) => (net.stops.find((s) => s.id === id) || {}).name || id;
+
+/** Viajes de una fecha de servicio entre dos paradas (ordenados por salida). */
+function tripsFor(net, from, to, iso) {
+  const out = [];
+  for (const line of net.lines) {
+    const block = activeBlock(line, iso);
+    if (!block) continue;
+    for (const dir of block.dirs) {
+      const i = dir.stops.indexOf(from);
+      const j = dir.stops.indexOf(to);
+      if (i < 0 || j <= i) continue;
+      for (const t of dir.trips) {
+        if (!runs(net, t, iso)) continue;
+        const dep = (t.d || t.t)[i];
+        if (dep == null) continue;
+        const arr = (t.a || t.t)[j];
+        if (arr == null && net.id !== 'urbano') continue;
+        out.push({ line, dir, trip: t, dep, arr });
+      }
+    }
+  }
+  return out.sort((a, b) => a.dep - b.dep);
+}
+
+/** Paradas a las que se puede llegar desde `from` ese día. */
+function reachable(net, from, iso) {
+  const set = new Set();
+  for (const line of net.lines) {
+    const block = activeBlock(line, iso) || line.blocks[line.blocks.length - 1];
+    for (const dir of block.dirs) {
+      const i = dir.stops.indexOf(from);
+      if (i >= 0) dir.stops.slice(i + 1).forEach((s) => set.add(s));
+    }
+  }
+  return set;
+}
+
+/** Próximas salidas a partir de `now` (puede pasar a mañana). */
+function upcoming(net, from, to, now, limit) {
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const res = [];
+  for (let off = -1; off <= 3; off++) {
+    const iso = isoOf(addDays(now, off));
+    for (const r of tripsFor(net, from, to, iso)) {
+      const abs = off * 1440 + r.dep;
+      if (abs >= nowMin) res.push({ ...r, abs, absArr: r.arr == null ? null : off * 1440 + r.arr });
+    }
+  }
+  res.sort((a, b) => a.abs - b.abs);
+  return res.slice(0, limit);
+}
+
+function relative(abs, nowMin) {
+  const d = abs - nowMin;
+  if (d <= 0) return 'ahora';
+  if (d < 60) return `en ${d} min`;
+  const hh = Math.floor(d / 60), mm = d % 60;
+  return mm ? `en ${hh} h ${mm} min` : `en ${hh} h`;
+}
+function dayWord(abs, now) {
+  if (abs < 1440) return '';
+  if (abs < 2880) return 'mañana';
+  return cap(dayShort(addDays(now, Math.floor(abs / 1440))));
+}
+function currentNow() {
+  if (!when) return new Date();
+  const [y, m, d] = when.date.split('-').map(Number);
+  const [hh, mm] = when.time.split(':').map(Number);
+  return new Date(y, m - 1, d, hh, mm, 0);
+}
+
+/* ---------------------------------------------------------------- navegación */
+function route() {
+  const m = location.hash.match(/^#\/t\/([a-z]+)(?:\/([^/]*))?(?:\/([^/]*))?$/);
+  if (location.hash === '#/festivos') return { view: 'holidays' };
+  if (m) return { view: 'search', net: m[1], from: m[2] || '', to: m[3] || '' };
+  return { view: 'home' };
+}
+const hashFor = (net, from, to) => `#/t/${net}/${from || ''}/${to || ''}`;
+function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
+window.addEventListener('hashchange', () => { when = null; showAll = false; window.scrollTo(0, 0); render(); });
+
+/* ---------------------------------------------------------------- vistas */
+function header(title, sub, back) {
+  return h('header', { class: 'top' },
+    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => go('#/') }, '‹') : null,
+    h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null));
+}
+
+function footer() {
+  const upd = DATA && DATA.updated ? new Date(DATA.updated) : null;
+  const tren = DATA && DATA.networks.find((n) => n.id === 'tren');
+  return h('footer', null,
+    upd ? h('div', null, `Horarios actualizados el ${upd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null,
+    tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
+    h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca. Es una ayuda: ante dudas, consulta la web oficial.'),
+    h('button', { class: 'btn', onclick: refreshData }, 'Buscar actualización'));
+}
+
+function renderHome() {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const favCards = favs.map((f) => {
+    const net = DATA.networks.find((n) => n.id === f.net);
+    if (!net) return null;
+    const next = upcoming(net, f.from, f.to, now, 3);
+    const st = NET_STYLE[net.id];
+    return h('div', { class: 'card fav-card', style: `--accent:${st.accent}` },
+      h('button', {
+        class: 'fav-remove', 'aria-label': 'Quitar trayecto',
+        onclick: (e) => { e.stopPropagation(); if (confirm('¿Quitar este trayecto de tus favoritos?')) { favs = favs.filter((x) => !sameFav(x, f)); saveFavs(); render(); } },
+      }, '✕'),
+      h('div', { class: 'net' }, `${st.icon} ${net.name}`),
+      h('div', { class: 'route' }, stopName(net, f.from), h('span', { class: 'arrow' }, '→'), stopName(net, f.to)),
+      next.length
+        ? h('div', { class: 'chips' }, next.map((r, i) => h('div', { class: 'chip' + (i === 0 ? ' first' : '') },
+          fmt(r.abs), h('small', null, i === 0 ? relative(r.abs, nowMin) : (dayWord(r.abs, now) || r.line.id)))))
+        : h('div', { class: 'empty' }, 'Sin salidas próximas'),
+      h('button', { class: 'btn block', style: 'margin-top:12px', onclick: () => go(hashFor(f.net, f.from, f.to)) }, 'Ver todas las salidas'));
+  }).filter(Boolean);
+
+  return h('div', null,
+    header('Horarios', cap(dayLong(now))),
+    h('main', null,
+      h('h2', null, 'Mis trayectos'),
+      favCards.length ? favCards : h('p', { class: 'empty' }, 'Aún no tienes trayectos guardados. Elige un transporte y pulsa “Guardar este trayecto”.'),
+      h('h2', null, 'Buscar un trayecto'),
+      h('div', { class: 'nets' }, DATA.networks.map((n) => {
+        const st = NET_STYLE[n.id];
+        return h('button', { class: 'net-btn', style: `--accent:${st.accent}`, onclick: () => go(hashFor(n.id, '', '')) },
+          h('span', { class: 'ico' }, st.icon), h('div', null, h('b', null, n.name), h('span', null, n.subtitle)));
+      })),
+      h('h2', null, 'Festivos'),
+      h('button', { class: 'net-btn', style: '--accent:var(--cta)', onclick: () => go('#/festivos') },
+        h('span', { class: 'ico' }, '📅'),
+        h('div', null, h('b', null, 'Días festivos'),
+          h('span', null, holidaysPending ? '⚠ Faltan festivos por añadir' : 'Los autobuses van con horario de domingo')))),
+    footer());
+}
+
+function renderSearch(r) {
+  const net = DATA.networks.find((n) => n.id === r.net);
+  if (!net) { go('#/'); return h('div'); }
+  const st = NET_STYLE[net.id];
+  const now = currentNow();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const iso = isoOf(now);
+
+  // Valores válidos de origen / destino
+  let from = net.stops.some((s) => s.id === r.from) ? r.from : '';
+  const origins = net.stops.filter((s) => net.lines.some((l) => {
+    const b = activeBlock(l, iso) || l.blocks[l.blocks.length - 1];
+    return b.dirs.some((d) => d.stops.indexOf(s.id) >= 0 && d.stops.indexOf(s.id) < d.stops.length - 1);
+  }));
+  if (!from) from = origins[0].id;
+  const reach = reachable(net, from, iso);
+  const dests = net.stops.filter((s) => reach.has(s.id));
+  const fromGroup = (net.stops.find((s) => s.id === from) || {}).group || '';
+  const preferred = dests.find((s) => (s.group || '') !== fromGroup) || dests[0] || {};
+  let to = dests.some((s) => s.id === r.to) ? r.to : preferred.id || '';
+  if (from !== r.from || to !== r.to) { history.replaceState(null, '', hashFor(net.id, from, to)); }
+
+  const optionsFor = (list, current) => {
+    const groups = [...new Set(list.map((s) => s.group || ''))];
+    const mk = (s) => h('option', { value: s.id, selected: s.id === current }, s.name);
+    if (groups.length === 1 && groups[0] === '') return list.map(mk);
+    return groups.map((g) => h('optgroup', { label: g || 'Otras' }, list.filter((s) => (s.group || '') === g).map(mk)));
+  };
+  const change = (f, t) => replaceHash(hashFor(net.id, f, t));
+
+  const list = tripsFor(net, from, to, iso);
+  const next = upcoming(net, from, to, now, 5);
+  const isFav = favs.some((f) => sameFav(f, { net: net.id, from, to }));
+
+  const warnings = [];
+  const notices = [];
+  if (net.note) notices.push(net.note);
+  const linesShown = new Set((showAll ? list : next).map((x) => x.line.id));
+  net.lines.forEach((l) => { if (l.notice && linesShown.has(l.id)) notices.push(`${l.name}: ${l.notice}`); });
+  if (net.validTo && iso > net.validTo) warnings.push(`Los horarios de tren publicados llegan hasta el ${dayLong(fromIso(net.validTo))}. Se actualizarán cuando Renfe publique los siguientes.`);
+
+  const depRow = (x, abs, isNext, past) => h('div', { class: 'dep' + (isNext ? ' next' : '') + (past ? ' past' : ''), style: `--accent:${st.accent}` },
+    h('div', { class: 'time' }, fmt(x.dep)),
+    h('div', { class: 'meta' },
+      h('span', { class: 'badge' }, x.line.id), x.arr != null ? ['llega ', h('b', null, fmt(x.arr))] : 'cabecera',
+      x.trip.n ? h('div', null, '⚠ ' + x.trip.n) : null),
+    h('div', { class: 'when' }, abs != null ? [relative(abs, nowMin), dayWord(abs, now) ? h('small', null, dayWord(abs, now)) : null] : null));
+
+  let results;
+  if (showAll) {
+    results = [h('div', { class: 'day-title' }, `Todas las salidas · ${cap(dayLong(now))}`),
+      list.length ? list.map((x) => depRow(x, null, false, !when && x.dep < nowMin)) : h('p', { class: 'empty' }, 'No hay salidas ese día entre estas paradas.')];
+  } else {
+    results = [h('div', { class: 'day-title' }, when ? `Desde las ${fmt(nowMin)} del ${dayLong(now)}` : 'Próximas salidas'),
+      next.length ? next.map((x, i) => depRow(x, x.abs, i === 0, false)) : h('p', { class: 'empty' }, 'No hay salidas próximas entre estas paradas. Prueba con otro día.')];
+  }
+
+  return h('div', { style: `--accent:${st.accent}` },
+    header(`${st.icon} ${net.name}`, net.subtitle, true),
+    h('main', null,
+      h('div', { class: 'panel' },
+        h('label', { for: 'from' }, 'Salgo de'),
+        h('select', { id: 'from', onchange: (e) => change(e.target.value, to) }, optionsFor(origins, from)),
+        h('div', { class: 'swap-row' },
+          h('button', { class: 'btn', 'aria-label': 'Invertir origen y destino',
+            onclick: () => { const rr = reachable(net, to, iso); if (rr.has(from)) change(to, from); else toast('Ese trayecto no tiene sentido inverso en esta línea.'); } }, '⇅ Invertir')),
+        h('label', { for: 'to' }, 'Voy a'),
+        h('select', { id: 'to', onchange: (e) => change(from, e.target.value) }, optionsFor(dests, to)),
+        h('div', { class: 'seg' },
+          h('button', { class: when ? '' : 'on', onclick: () => { when = null; render(); } }, 'Ahora'),
+          h('button', { class: when ? 'on' : '', onclick: () => { if (!when) { const n = new Date(); when = { date: isoOf(n), time: `${pad(n.getHours())}:${pad(n.getMinutes())}` }; } render(); } }, 'Otro día u hora')),
+        when ? h('div', { class: 'row', style: 'margin-top:12px' },
+          h('div', null, h('label', { for: 'd' }, 'Día'), h('input', { id: 'd', type: 'date', value: when.date, onchange: (e) => { if (e.target.value) { when.date = e.target.value; render(); } } })),
+          h('div', null, h('label', { for: 't' }, 'Hora'), h('input', { id: 't', type: 'time', value: when.time, onchange: (e) => { if (e.target.value) { when.time = e.target.value; render(); } } }))) : null,
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn' + (isFav ? '' : ' primary'),
+            onclick: () => {
+              const f = { net: net.id, from, to };
+              if (isFav) favs = favs.filter((x) => !sameFav(x, f)); else favs.push(f);
+              saveFavs(); toast(isFav ? 'Trayecto quitado de favoritos' : 'Trayecto guardado en la pantalla de inicio'); render();
+            } }, isFav ? '★ Guardado' : '☆ Guardar este trayecto'))),
+      h('div', { style: 'height:14px' }),
+      warnings.map((n) => h('div', { class: 'notice' }, n)),
+      results,
+      notices.length ? h('div', { class: 'notice small' }, notices.map((n) => h('p', null, n))) : null,
+      h('button', { class: 'btn block', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Ver solo las próximas' : 'Ver todas las salidas del día')),
+    footer());
+}
+
+function renderHolidays() {
+  const today = isoOf(new Date());
+  const list = [...holidays].filter((d) => d >= today).sort();
+  return h('div', null,
+    header('📅 Festivos', 'Días con horario de domingo en autobús', true),
+    h('main', null,
+      holidaysPending ? h('div', { class: 'notice' }, h('b', null, '⚠ Pendiente: '), holidaysPending) : null,
+      h('div', { class: 'notice small' }, 'En estos días el urbano y el interurbano circulan con el horario de domingos y festivos. El tren no depende de esta lista: Renfe indica sus fechas exactas.'),
+      h('h2', null, 'Próximos festivos cargados'),
+      list.length ? list.map((d) => h('div', { class: 'dep', style: '--accent:var(--cta)' },
+        h('div', { class: 'time', style: 'font-size:1.5rem' }, fromIso(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })),
+        h('div', { class: 'meta' }, h('b', null, cap(fromIso(d).toLocaleDateString('es-ES', { weekday: 'long' }))), h('div', null, holidayNames[d] || 'Festivo')),
+        h('div'))) : h('p', { class: 'empty' }, 'No hay festivos cargados a partir de hoy.')),
+    footer());
+}
+
+function render() {
+  if (!DATA) return;
+  const r = route();
+  const y = window.scrollY;
+  const view = r.view === 'search' ? renderSearch(r) : r.view === 'holidays' ? renderHolidays() : renderHome();
+  $app.replaceChildren(view);
+  window.scrollTo(0, y);
+}
+
+/* ---------------------------------------------------------------- datos */
+function applyData(d) {
+  DATA = d;
+  holidays = new Set(d.holidays || []);
+  holidayNames = d.holidayNames || {};
+  holidaysPending = d.holidaysPending || '';
+}
+async function loadData(fresh) {
+  const res = await fetch(DATA_URL, fresh ? { cache: 'reload' } : undefined);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+async function refreshData() {
+  try {
+    const d = await loadData(true);
+    const changed = !DATA || d.digest !== DATA.digest;
+    applyData(d); render();
+    toast(changed ? 'Horarios actualizados' : 'Ya tienes los horarios más recientes');
+  } catch (e) {
+    toast('No se pudo comprobar (¿sin conexión?)');
+  }
+}
+
+(async function init() {
+  $app.append(h('main', null, h('p', { class: 'empty' }, 'Cargando horarios…')));
+  try {
+    applyData(await loadData(false));
+    render();
+  } catch (e) {
+    $app.replaceChildren(h('main', null, h('div', { class: 'notice' }, 'No se pudieron cargar los horarios. Comprueba la conexión y vuelve a abrir la app.')));
+  }
+  // Refresca la cuenta atrás cada 30 s si se está viendo "ahora".
+  setInterval(() => { if (!when && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

@@ -1,0 +1,48 @@
+{
+  "timezone": "Europe/Madrid",
+  "tren": {
+    "name": "Tren",
+    "subtitle": "Cercanías C1 · Cádiz – Jerez",
+    "gtfs_url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
+    "route_id_prefix": "31T",
+    "route_short_name": "C1",
+    "must_have_stops": ["51406", "51400"],
+    "stop_names": {
+      "51400": "El Puerto de Santa María",
+      "51406": "San Fernando-Bahía Sur",
+      "51402": "San Fernando-Centro",
+      "51405": "Cádiz"
+    }
+  },
+  "interurbano": {
+    "name": "Interurbano",
+    "subtitle": "Consorcio · San Fernando ↔ Cádiz",
+    "url": "https://siu.cmtbc.es/es/horarios_lineas_tabla.php?from=1&linea={linea}",
+    "lines": [
+      { "id": "M-010", "linea": 2, "name": "M-010 · por León Herrero" },
+      { "id": "M-011", "linea": 3, "name": "M-011 · por Camposoto y San Marcos" }
+    ]
+  },
+  "urbano": {
+    "name": "Urbano",
+    "subtitle": "San Fernando · Líneas 1 y 2",
+    "page_url": "https://tranviadecadizasanfernandoycarraca.es/lineas-urbanas-de-san-fernando",
+    "link_text": "HORARIOS EN VIGOR",
+    "lines": [
+      {
+        "id": "L1",
+        "name": "Línea 1",
+        "terminals": ["Bahía Sur", "Caserío de Ossio"],
+        "match": [["BAHIASUR"], ["CASERIA", "OSSIO"]],
+        "notice": "Sábados: también rige para domingos y festivos con el Centro Comercial abierto. Consulta el PDF oficial."
+      },
+      {
+        "id": "L2",
+        "name": "Línea 2",
+        "terminals": ["Gallineras", "Bda. Bazán"],
+        "match": [["GALLINERAS"], ["BAZAN"]],
+        "notice": "Algunas salidas (marcadas) llegan hasta o desde Villa Pepi o Factoría. Consulta el PDF oficial."
+      }
+    ]
+  }
+}

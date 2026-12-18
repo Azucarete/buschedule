@@ -1,0 +1,16 @@
+{
+  "name": "Buschedule · Horarios de transporte",
+  "short_name": "Horarios",
+  "description": "Autobús urbano e interurbano de San Fernando y Cercanías Bahía Sur – El Puerto.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f8f3",
+  "theme_color": "#112231",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

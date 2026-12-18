@@ -1,0 +1,38 @@
+# AGENTS.md — Buschedule
+
+App familiar (PWA estática) con horarios de urbano e interurbano de San Fernando (Cádiz) y Cercanías C1. Usuarios: iOS y Android. Lee también `README.md`.
+
+## Reglas del proyecto
+- **No hagas commit, push ni publicación sin que el usuario lo pida.**
+- Al cambiar algo que afecte al uso o al mantenimiento, actualiza antes `README.md` y este archivo.
+- Idioma de la app, comentarios y documentación: **español**. Interfaz pensada para personas mayores: letra grande, botones grandes, pocas pantallas.
+- Sin frameworks ni paso de compilación en `docs/`: HTML/CSS/JS plano. Todo texto que venga de fuentes externas se inserta con `textContent` (helper `h()`), nunca con `innerHTML`.
+
+## Estilo visual
+Basado en la referencia **Monzo** de `E:\Documentos\013 CLAUDE\DESIGNS MD\refero-styles\monzo-e8a1d114.md` (lienzo menta `#f2f8f3`, tarjetas blancas, botones en píldora, un coral de acento). Adaptaciones por accesibilidad: coral oscurecido (`#d63a2c`) para que el texto blanco tenga contraste, texto secundario más oscuro que el de la referencia, sin el interletrado negativo de Monzo, y colores por transporte (verde/naranja/azul) solo como identificador. Hay tema oscuro automático. Si se cambia el estilo, mantener contraste ≥ 4,5:1 y objetivos táctiles ≥ 48 px.
+
+## Arquitectura
+- `scripts/build_data.py` (Python 3.12, único requisito `pdfplumber`) lee `config/sources.json` + `config/holidays.json` y escribe `docs/data/schedules.json`. Cada red se construye de forma independiente; si falla se conservan los datos antiguos y el proceso devuelve código 1.
+- `docs/app.js` es la app. Estado en la URL (`#/t/<red>/<origen>/<destino>`); favoritos en `localStorage` (`buschedule.favs.v1`).
+- `docs/sw.js` (service worker): datos con red primero; resto con caché y refresco en segundo plano. **Sube `CACHE` en `sw.js` cuando cambies archivos de la app** para que los móviles los recojan.
+- `.github/workflows/update-data.yml`: ejecuta el script cada día y hace commit de `docs/data/schedules.json` si cambia.
+
+## Modelo de datos (`schedules.json`)
+`networks[] → lines[] → blocks[] (from = fecha desde la que rige) → dirs[] (stops = ids en orden, trips[])`.
+- Hora = **minutos desde medianoche** del día de servicio; pueden superar 1440 (viajes que pasan de medianoche).
+- Viaje de autobús: `{w:["wd"|"sat"|"sun"], t:[min|null por parada], n?:nota}`. Festivo = `sun`.
+- Viaje de tren: `{s:<service_id>, a:[llegadas], d:[salidas]}`; `services` mapea `service_id → fechas ISO` (el GTFS de Renfe solo cubre ~30 días).
+- Urbano: `stops` solo tiene las 2 cabeceras; `t=[salida, null]`, la llegada es desconocida (decisión del usuario: solo salidas desde cabeceras).
+
+## Particularidades de las fuentes (no las redescubras)
+- Renfe: el GTFS usa ids `31T…` para Cádiz, línea `C1`. Estaciones: `51406` San Fernando-Bahía Sur, `51400` El Puerto de Santa María (`51417` Valdelagrana, que el usuario NO usa). Algunos nombres vienen con codificación Latin-1.
+- Consorcio: `horarios_lineas_tabla.php?from=1&linea=N` (M-010 → 2, M-011 → 3). Frecuencias: `L-V, L-S, L-D, S, D, S-D-F`. Si aparece una frecuencia nueva el script falla a propósito.
+- Urbano: la web enlaza los PDF con el texto "HORARIOS EN VIGOR" (orden = línea 1, línea 2). El PDF tiene 6 columnas "SALIDAS DE …" (laborables/sábados/domingos × 2 cabeceras); se asignan por posición con `pdfplumber`. Las salidas con recuadro azul son recorridos especiales (Villa Pepi/Factoría).
+- Los festivos están en `config/holidays.json`: `dates` (fechas), `names` (nombre por fecha) y `pendientes` (texto de aviso; vacío = nada pendiente). Se mantienen a mano; la app los lista en la vista `#/festivos` y avisa si `pendientes` no está vacío. **Pendiente:** festivos locales de San Fernando 2027 — el usuario te recordará que los busques (BOJA / web del Ayuntamiento).
+
+## Comandos
+```powershell
+.venv\Scripts\python scripts\build_data.py
+python -m http.server 8765 --directory docs
+```
+`.claude/launch.json` ya define el servidor de previsualización `buschedule-web` (puerto 8765).
