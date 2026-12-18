@@ -175,3 +175,5 @@ footer a { color: inherit; }
 .notice .icon { margin-right: 6px; vertical-align: -3px; }
 .net-btn .ico .icon { color: var(--accent); }
 .net-btn .icon { color: inherit; }
+
+.version { margin-top: 14px; font-size: .78rem; opacity: .75; letter-spacing: .02em; }

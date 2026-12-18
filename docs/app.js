@@ -29,6 +29,7 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
+const APP_VERSION = '1.0.2'; // súbelo junto con CACHE en sw.js y el CHANGELOG
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
 
@@ -207,7 +208,8 @@ function footer() {
     upd ? h('div', null, `Horarios actualizados el ${upd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null,
     tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
     h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca. Es una ayuda: ante dudas, consulta la web oficial.'),
-    h('button', { class: 'btn', onclick: refreshData }, 'Buscar actualización'));
+    h('button', { class: 'btn', onclick: () => refreshData() }, 'Buscar actualización'),
+    h('div', { class: 'version' }, `Buschedule v${APP_VERSION}`));
 }
 
 function renderHome() {
@@ -377,15 +379,30 @@ async function loadData(fresh) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
-async function refreshData() {
+async function refreshData(silent) {
   try {
     const d = await loadData(true);
     const changed = !DATA || d.digest !== DATA.digest;
     applyData(d); render();
-    toast(changed ? 'Horarios actualizados' : 'Ya tienes los horarios más recientes');
+    if (!silent || changed) toast(changed ? 'Horarios actualizados' : 'Ya tienes los horarios más recientes');
   } catch (e) {
-    toast('No se pudo comprobar (¿sin conexión?)');
+    if (!silent) toast('No se pudo comprobar (¿sin conexión?)');
   }
+}
+
+/* Actualización de la propia app: se comprueba si hay versión nueva en cada apertura y, cuando
+   termina de instalarse, la página se recarga sola (una vez) para mostrarla. */
+function registerWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const hadController = !!navigator.serviceWorker.controller; // en la primera instalación no se recarga
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) { reloading = true; location.reload(); }
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
 }
 
 (async function init() {
@@ -398,6 +415,6 @@ async function refreshData() {
   }
   // Refresca la cuenta atrás cada 30 s si se está viendo "ahora".
   setInterval(() => { if (!when && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(true); });
+  registerWorker();
 })();

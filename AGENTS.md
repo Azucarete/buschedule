@@ -20,7 +20,7 @@ Basado en la referencia **Monzo** de `E:\Documentos\013 CLAUDE\DESIGNS MD\refero
 ## Arquitectura
 - `scripts/build_data.py` (Python 3.12, único requisito `pdfplumber`) lee `config/sources.json` + `config/holidays.json` y escribe `docs/data/schedules.json`. Cada red se construye de forma independiente; si falla se conservan los datos antiguos y el proceso devuelve código 1.
 - `docs/app.js` es la app. Estado en la URL (`#/t/<red>/<origen>/<destino>`); favoritos en `localStorage` (`buschedule.favs.v1`).
-- `docs/sw.js` (service worker): datos con red primero; resto con caché y refresco en segundo plano. **Sube `CACHE` en `sw.js` cuando cambies archivos de la app** para que los móviles los recojan.
+- `docs/sw.js` (service worker): **red primero** para todo (con `cache: 'no-cache'` y 4 s de límite) y la copia guardada solo como respaldo sin conexión. `app.js` (`registerWorker`) comprueba si hay versión nueva en cada apertura y se recarga sola al activarse. **En cada versión nueva sube `CACHE` en `sw.js` y `APP_VERSION` en `app.js`** (se muestra en el pie) y añade la entrada al CHANGELOG. Motivo: con la estrategia anterior (caché primero) el iPhone se quedaba con la versión antigua.
 - `.github/workflows/update-data.yml`: ejecuta el script cada día y hace commit de `docs/data/schedules.json` si cambia.
 
 ## Modelo de datos (`schedules.json`)

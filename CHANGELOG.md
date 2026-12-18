@@ -3,6 +3,17 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.0.2] - 2026-12-18
+
+### Corregido
+- La app instalada en el móvil podía seguir mostrando una versión anterior aunque ya hubiera una nueva. Ahora **comprueba si hay versión nueva cada vez que se abre**, descarga siempre la más reciente cuando hay conexión (y usa la última guardada si no la hay) y **se recarga sola** al terminar de actualizarse.
+
+### Añadido
+- El pie de página muestra el **número de versión** de la app.
+
+### Cambiado
+- Al volver a la app desde segundo plano, los horarios se comprueban en silencio: solo se avisa si han cambiado.
+
 ## [1.0.1] - 2026-12-18
 
 ### Corregido
@@ -33,5 +44,6 @@ Primera versión publicada.
 - Línea 1 del urbano: en domingos y festivos con el Centro Comercial abierto hay salidas extra que solo constan en el PDF oficial.
 - Faltan los 2 festivos locales de San Fernando de 2027 (aún no publicados).
 
+[1.0.2]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.0

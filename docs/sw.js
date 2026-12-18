@@ -1,41 +1,46 @@
-/* Service worker: la app funciona sin conexión.
-   - Datos (data/*.json): primero red, y si no hay conexión, la última copia guardada.
-   - Resto (HTML/CSS/JS/iconos): se sirve la copia guardada y se actualiza en segundo plano. */
-const CACHE = 'buschedule-v7';
+/* Service worker: la app funciona sin conexión y se actualiza sola.
+   Estrategia para TODO (app y datos): primero la red (saltándose la caché del navegador) y,
+   si no responde en unos segundos o no hay conexión, la última copia guardada.
+   Así, con conexión, siempre se abre la versión más reciente; sin ella, la última descargada. */
+const CACHE = 'buschedule-v8'; // súbelo con cada versión nueva (junto con APP_VERSION en app.js)
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const NETWORK_TIMEOUT_MS = 4000;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
+
+function networkFirst(req) {
+  const fresh = new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' });
+  const network = fetch(fresh).then((res) => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE).then((c) => c.put(req.url, copy));
+    }
+    return res;
+  });
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), NETWORK_TIMEOUT_MS));
+  return Promise.race([network, timeout]).catch(async () => {
+    const cached = await caches.match(req.url, { ignoreSearch: true });
+    // Si hay copia guardada se usa; si no, se espera a la red (sin límite de tiempo).
+    return cached || network;
+  });
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const isData = new URL(req.url).pathname.includes('/data/');
-  if (isData) {
-    e.respondWith(
-      fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      }).catch(() => caches.match(req))
-    );
-    return;
-  }
-  e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((cached) => {
-      const net = fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
-  );
+  e.respondWith(networkFirst(req));
 });
