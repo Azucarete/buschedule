@@ -43,6 +43,8 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 
 ## Funciones
 
+- **El tiempo:** icono, temperatura y viento de San Fernando a la derecha de la cabecera (con Levante / Poniente). Datos de Open-Meteo.
+- **Frase del día:** una frase breve cada día en la parte superior de la pantalla de inicio, con botón para ocultarla. Van incluidas en la app, sin conexión a servicios externos.
 - **Mis trayectos:** guarda tus recorridos habituales y ve las **próximas 3 salidas** nada más abrir la app.
 - **Línea y sentido (bus):** elige la línea (L1/L2, M-010/M-011) y el botón **Invertir** da la vuelta al sentido. En el tren eliges estación de origen y de destino.
 - **Hoy y Mañana:** las próximas salidas de hoy, o el horario completo de mañana para planificar.
@@ -88,12 +90,14 @@ flowchart LR
 | Tren | [Renfe, datos abiertos](https://datos.gob.es/es/catalogo/ea0003337-horarios-cercanias1) | GTFS (zip); cubre ~30 días, por eso se regenera a diario |
 | Interurbano | [Portal del Consorcio de Transportes Bahía de Cádiz](https://siu.cmtbc.es/es/lineas.php) | Tablas HTML |
 | Urbano | [Tranvía de Cádiz a San Fernando y Carraca](https://tranviadecadizasanfernandoycarraca.es/lineas-urbanas-de-san-fernando) | PDF de "Horarios en vigor" |
+| Tiempo | [Open-Meteo](https://open-meteo.com/) | API JSON, consultada desde el móvil (no desde el script); solo coordenadas fijas de San Fernando |
 
 ## Desarrollo
 
 ```
 docs/                  La app (es lo que se publica en GitHub Pages)
   data/schedules.json  Horarios generados (no editar a mano)
+  data/frases.json     Frase del día, una por fecha (se edita a mano)
 config/sources.json    Fuentes, líneas y estaciones
 config/holidays.json   Festivos (fechas, nombres y avisos pendientes)
 scripts/build_data.py  Descarga y convierte las fuentes
@@ -125,6 +129,7 @@ Más detalle del modelo de datos y las particularidades de cada fuente en [AGENT
 - **Urbano e interurbano:** solo se muestran las salidas desde la cabecera (y, en el interurbano, la llegada al final); no hay horas por parada intermedia.
 - **Línea 1, domingos y festivos con el Centro Comercial abierto:** hay salidas extra que solo constan en el PDF oficial.
 - Aún faltan los **2 festivos locales de San Fernando de 2027**.
+- **Frase del día:** hay una por fecha hasta el 31 de diciembre de 2027; a partir de ahí se repiten en orden hasta que se añadan las de 2028 en `docs/data/frases.json`.
 
 ## Licencia
 

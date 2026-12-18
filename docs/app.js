@@ -20,6 +20,16 @@ const ICONS = {
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   chevron: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   alert: '<path d="M12 4L2.9 19.8h18.2z"/><path d="M12 10v4.3"/><circle cx="12" cy="16.9" r=".9" fill="currentColor" stroke="none"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  moon: '<path d="M20 14.6A8.2 8.2 0 1 1 9.4 4a6.6 6.6 0 0 0 10.6 10.6z"/>',
+  cloud: '<path d="M7.2 18.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1A4.5 4.5 0 0 0 7.2 18.5z"/>',
+  partly: '<circle cx="8" cy="8" r="2.7"/><path d="M8 2.6v1M2.6 8h1M4.2 4.2l.7.7M11.8 4.2l-.7.7"/><path d="M9.5 19.5h7.7a3.4 3.4 0 0 0 .5-6.8 4.8 4.8 0 0 0-9.2-.4 3.6 3.6 0 0 0 1 7.2z"/>',
+  rain: '<path d="M7.2 14.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1 4.5 4.5 0 0 0 .4 8.7z"/><path d="M8.5 17.5l-1 2.6M12.5 17.5l-1 2.6M16.5 17.5l-1 2.6"/>',
+  storm: '<path d="M7.2 14.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1 4.5 4.5 0 0 0 .4 8.7z"/><path d="M12.8 14.8l-2.6 3.8h3.2l-1.6 3.2"/>',
+  snow: '<path d="M7.2 14.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1 4.5 4.5 0 0 0 .4 8.7z"/><path d="M8.5 18.5v.01M12 20.3v.01M15.5 18.5v.01"/>',
+  fog: '<path d="M4 8h16M6.5 12h13M4 16h16M8 20h9"/>',
+  wind: '<path d="M3 9h10.2a2.6 2.6 0 1 0-2.6-2.6M3 13h14.2a2.6 2.6 0 1 1-2.6 2.6M3 17h6"/>',
+  quote: '<path d="M10 7.5H6.2A1.7 1.7 0 0 0 4.5 9.2v3.6a1.7 1.7 0 0 0 1.7 1.7H9v.8a2.6 2.6 0 0 1-2.6 2.6M19.5 7.5h-3.8a1.7 1.7 0 0 0-1.7 1.7v3.6a1.7 1.7 0 0 0 1.7 1.7H18.5v.8a2.6 2.6 0 0 1-2.6 2.6"/>',
 };
 function icon(name, size = 22, filled = false) {
   const span = document.createElement('span');
@@ -29,9 +39,16 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.1.0'; // súbelo junto con CACHE en sw.js y el CHANGELOG
+const APP_VERSION = '1.2.0'; // súbelo junto con CACHE en sw.js y el CHANGELOG
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
+const FRASES_URL = 'data/frases.json';
+const FRASE_KEY = 'buschedule.frase.oculta'; // fecha (ISO) del día en que se ocultó la frase
+// Tiempo actual en San Fernando (Open-Meteo, sin clave ni cuenta). Solo se envían unas coordenadas fijas, nada del usuario.
+const TIEMPO_URL = 'https://api.open-meteo.com/v1/forecast?latitude=36.46&longitude=-6.2&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day&wind_speed_unit=kmh&timezone=auto';
+const TIEMPO_KEY = 'buschedule.tiempo.v1';
+const TIEMPO_FRESCO = 15 * 60000;  // no se vuelve a pedir antes de 15 min
+const TIEMPO_MAX = 3 * 3600000;    // con más de 3 h de antigüedad se oculta (sin conexión)
 
 let DATA = null;
 let holidays = new Set();
@@ -39,6 +56,8 @@ let holidayNames = {};
 let holidaysPending = '';
 let tomorrow = false; // false = hoy · true = ver el día siguiente
 let showAll = false;
+let FRASES = null; // {fecha ISO: frase}; si no carga, la tarjeta simplemente no se muestra
+let TIEMPO = null; // {t, temp, code, wind, dir, day}; si no hay datos recientes, no se muestra
 
 /* ---------------------------------------------------------------- utilidades */
 const $app = document.getElementById('app');
@@ -239,11 +258,37 @@ function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
 window.addEventListener('hashchange', () => { tomorrow = false; showAll = false; window.scrollTo(0, 0); render(); });
 
 /* ---------------------------------------------------------------- vistas */
-function header(title, sub, back, ico) {
+function header(title, sub, back, ico, extra) {
   return h('header', { class: 'top' },
     back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => go('#/') }, icon('chevron', 26)) : null,
     ico ? h('span', { class: 'top-ico' }, icon(ico, 28)) : null,
-    h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null));
+    h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null),
+    extra);
+}
+
+/* Tiempo: código WMO de Open-Meteo -> icono y descripción. */
+function tiempoInfo(code, day) {
+  if (code === 0 || code === 1) return { ico: day ? 'sun' : 'moon', txt: code === 0 ? 'despejado' : 'casi despejado' };
+  if (code === 2) return { ico: 'partly', txt: 'parcialmente nublado' };
+  if (code === 3) return { ico: 'cloud', txt: 'nublado' };
+  if (code === 45 || code === 48) return { ico: 'fog', txt: 'niebla' };
+  if (code >= 51 && code <= 57) return { ico: 'rain', txt: 'llovizna' };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { ico: 'rain', txt: 'lluvia' };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { ico: 'snow', txt: 'nieve' };
+  if (code >= 95) return { ico: 'storm', txt: 'tormenta' };
+  return { ico: 'cloud', txt: 'variable' };
+}
+function tiempoBox() {
+  if (!TIEMPO || Date.now() - TIEMPO.t > TIEMPO_MAX) return null;
+  const { ico, txt } = tiempoInfo(TIEMPO.code, TIEMPO.day);
+  // En la Bahía el viento que importa: levante (del este) y poniente (del oeste).
+  const viento = TIEMPO.dir >= 45 && TIEMPO.dir < 135 ? 'Levante' : TIEMPO.dir >= 225 && TIEMPO.dir < 315 ? 'Poniente' : '';
+  return h('div', {
+    class: 'tiempo', role: 'img',
+    'aria-label': `Tiempo ahora: ${txt}, ${TIEMPO.temp} grados, ${viento ? viento.toLowerCase() + ' ' : 'viento '}${TIEMPO.wind} kilómetros por hora`,
+  },
+    h('div', { class: 'tiempo-main' }, icon(ico, 30), h('span', { class: 'tiempo-t' }, `${TIEMPO.temp}°`)),
+    h('div', { class: 'tiempo-v' }, icon('wind', 14), `${viento ? viento + ' ' : ''}${TIEMPO.wind} km/h`));
 }
 
 function footer() {
@@ -252,9 +297,32 @@ function footer() {
   return h('footer', null,
     upd ? h('div', null, `Horarios actualizados el ${upd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null,
     tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
-    h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca. Es una ayuda: ante dudas, consulta la web oficial.'),
+    h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca; el tiempo, de Open-Meteo. Es una ayuda: ante dudas, consulta la web oficial.'),
     h('button', { class: 'btn', onclick: () => refreshData() }, 'Buscar actualización'),
     h('div', { class: 'version' }, `Buschedule v${APP_VERSION}`));
+}
+
+/* Frase del día: una por fecha en data/frases.json. Pasada la última fecha, se repiten en orden. */
+function fraseDeHoy(now) {
+  if (!FRASES) return null;
+  const lista = Object.values(FRASES);
+  if (!lista.length) return null;
+  const dia = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5);
+  return FRASES[isoOf(now)] || lista[dia % lista.length];
+}
+function fraseOculta(iso) { try { return localStorage.getItem(FRASE_KEY) === iso; } catch (e) { return false; } }
+function ocultarFrase(iso) { try { localStorage.setItem(FRASE_KEY, iso); } catch (e) { /* ignorar */ } render(); }
+
+function fraseCard(now) {
+  const texto = fraseDeHoy(now);
+  const iso = isoOf(now);
+  if (!texto || fraseOculta(iso)) return null;
+  return h('section', { class: 'frase', 'aria-label': 'Frase del día' },
+    h('div', { class: 'frase-head' },
+      icon('quote', 22),
+      h('span', null, 'Frase del día'),
+      h('button', { class: 'frase-x', 'aria-label': 'Ocultar la frase de hoy', onclick: () => ocultarFrase(iso) }, icon('close', 20))),
+    h('p', null, texto));
 }
 
 function renderHome() {
@@ -283,8 +351,9 @@ function renderHome() {
   }).filter(Boolean);
 
   return h('div', null,
-    header('Horarios', cap(dayLong(now))),
+    header('Horarios', cap(dayLong(now)), false, null, tiempoBox()),
     h('main', null,
+      fraseCard(now),
       h('h2', null, 'Mis trayectos'),
       favCards.length ? favCards : h('p', { class: 'empty' }, 'Aún no tienes trayectos guardados. Elige un transporte y pulsa “Guardar este trayecto”.'),
       h('h2', null, 'Buscar un trayecto'),
@@ -452,6 +521,34 @@ async function loadData(fresh) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
+/* Las frases se piden aparte y sin bloquear: si falla, la app funciona igual sin la tarjeta. */
+async function loadFrases() {
+  try {
+    const res = await fetch(FRASES_URL);
+    if (!res.ok) return;
+    FRASES = await res.json();
+    render();
+  } catch (e) { /* sin frases */ }
+}
+/* El tiempo se guarda en el móvil para mostrarlo al instante y se renueva cada 15 min como mucho. */
+function readTiempoCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(TIEMPO_KEY));
+    if (c && typeof c.t === 'number' && typeof c.temp === 'number') TIEMPO = c;
+  } catch (e) { /* sin copia */ }
+}
+async function loadTiempo() {
+  if (TIEMPO && Date.now() - TIEMPO.t < TIEMPO_FRESCO) return;
+  try {
+    const res = await fetch(TIEMPO_URL, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
+    if (!res.ok) return;
+    const c = (await res.json()).current;
+    if (!c || typeof c.temperature_2m !== 'number' || typeof c.wind_speed_10m !== 'number') return;
+    TIEMPO = { t: Date.now(), temp: Math.round(c.temperature_2m), code: Number(c.weather_code), wind: Math.round(c.wind_speed_10m), dir: Number(c.wind_direction_10m), day: c.is_day === 1 };
+    try { localStorage.setItem(TIEMPO_KEY, JSON.stringify(TIEMPO)); } catch (e) { /* ignorar */ }
+    render();
+  } catch (e) { /* sin conexión: se queda el último valor reciente, si lo hay */ }
+}
 async function refreshData(silent) {
   try {
     const d = await loadData(true);
@@ -482,12 +579,15 @@ function registerWorker() {
   $app.append(h('main', null, h('p', { class: 'empty' }, 'Cargando horarios…')));
   try {
     applyData(await loadData(false));
+    readTiempoCache();
     render();
+    loadFrases();
+    loadTiempo();
   } catch (e) {
     $app.replaceChildren(h('main', null, h('div', { class: 'notice' }, 'No se pudieron cargar los horarios. Comprueba la conexión y vuelve a abrir la app.')));
   }
   // Refresca la cuenta atrás cada 30 s si se está viendo "ahora".
   setInterval(() => { if (!tomorrow && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(true); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshData(true); loadTiempo(); } });
   registerWorker();
 })();

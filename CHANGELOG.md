@@ -3,6 +3,14 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-18
+
+### Añadido
+- **Frase del día** en la parte superior de la pantalla de inicio: una frase distinta cada día (mezcla de motivación, humor y guiños a Cádiz), con la misma para todos. Hay frases para cada día hasta el 31 de diciembre de 2027; después se repiten en orden.
+- Botón para **ocultar la frase** el resto del día (vuelve a aparecer al día siguiente).
+- **El tiempo en San Fernando** a la derecha de la cabecera: icono según el cielo (despejado, nublado, lluvia, tormenta, niebla...), temperatura y viento en km/h, con "Levante" o "Poniente" cuando sopla de esas direcciones. Datos de [Open-Meteo](https://open-meteo.com/) (sin cuenta ni clave); solo se envían unas coordenadas fijas de San Fernando, nada del usuario. Se renueva como mucho cada 15 minutos y, sin conexión, se oculta si tiene más de 3 horas.
+- Las frases van dentro de la propia app (`docs/data/frases.json`): funcionan sin conexión y no se consulta ningún servicio externo.
+
 ## [1.1.0] - 2026-12-18
 
 ### Cambiado
