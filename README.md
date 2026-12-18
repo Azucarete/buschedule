@@ -24,8 +24,8 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 
 | Transporte | Qué muestra |
 |---|---|
-| **Urbano de San Fernando** (líneas 1 y 2) | Salidas desde las cabeceras |
-| **Interurbano San Fernando – Cádiz** (M-010 y M-011) | Hora en cada parada; eliges dónde subes y dónde bajas |
+| **Urbano de San Fernando** (líneas 1 y 2) | Eliges línea y sentido; salidas desde la cabecera |
+| **Interurbano San Fernando – Cádiz** (M-010 y M-011) | Eliges línea y sentido; salida de la cabecera y llegada al final |
 | **Cercanías C1** (Cádiz – Jerez) | Todas las estaciones; por defecto **San Fernando-Bahía Sur – El Puerto de Santa María** |
 
 ## Capturas
@@ -34,8 +34,8 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 <table>
 <tr>
 <td align="center"><img src="assets/screenshots/01-inicio.jpg" width="220" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Próximas salidas de tus trayectos</sub></td>
-<td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="220" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Origen y destino a tu elección</sub></td>
-<td align="center"><img src="assets/screenshots/03-urbano.jpg" width="220" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Salidas desde cabecera</sub></td>
+<td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="220" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Línea y sentido</sub></td>
+<td align="center"><img src="assets/screenshots/03-urbano.jpg" width="220" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Línea y sentido</sub></td>
 <td align="center"><img src="assets/screenshots/04-festivos.jpg" width="220" alt="Sección de festivos"><br><sub><b>Festivos</b><br>Días con horario de domingo</sub></td>
 </tr>
 </table>
@@ -44,8 +44,8 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 ## Funciones
 
 - **Mis trayectos:** guarda tus recorridos habituales y ve las **próximas 3 salidas** nada más abrir la app.
-- **Origen y destino libres:** elige cualquier parada de salida y de llegada; el botón **Invertir** cambia el sentido.
-- **Otro día u hora:** planifica con antelación y consulta todas las salidas del día.
+- **Línea y sentido (bus):** elige la línea (L1/L2, M-010/M-011) y el botón **Invertir** da la vuelta al sentido. En el tren eliges estación de origen y de destino.
+- **Hoy y Mañana:** las próximas salidas de hoy, o el horario completo de mañana para planificar.
 - **Festivos:** autobuses con horario de domingo en los días festivos, con la lista a la vista y aviso de los que faltan por cargar.
 - **Sin conexión:** guarda los últimos horarios en el móvil.
 - **Siempre al día:** una tarea automática actualiza los horarios cada día.
@@ -122,7 +122,7 @@ Más detalle del modelo de datos y las particularidades de cada fuente en [AGENT
 ## Limitaciones conocidas
 
 - Son horarios **teóricos**, sin tiempo real ni incidencias. Ante cualquier duda, manda la web oficial del operador.
-- **Urbano:** solo constan las salidas desde las cabeceras; la hora en paradas intermedias no se publica.
+- **Urbano e interurbano:** solo se muestran las salidas desde la cabecera (y, en el interurbano, la llegada al final); no hay horas por parada intermedia.
 - **Línea 1, domingos y festivos con el Centro Comercial abierto:** hay salidas extra que solo constan en el PDF oficial.
 - Aún faltan los **2 festivos locales de San Fernando de 2027**.
 

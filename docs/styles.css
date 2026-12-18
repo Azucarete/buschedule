@@ -96,7 +96,7 @@ button.card { width: 100%; text-align: left; font: inherit; color: inherit; bord
 /* Formulario de búsqueda */
 .panel { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; border-top: 8px solid var(--accent); }
 label { display: block; font-weight: 700; font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
-select, input[type=date], input[type=time] {
+select {
   display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 58px;
   -webkit-appearance: none; appearance: none; font: inherit; font-size: 1.1rem; color: var(--ink); background: var(--bg);
   border: 2px solid var(--line); border-radius: 18px; padding: 8px 12px;
@@ -110,20 +110,6 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
 .btn.primary { background: var(--cta); border-color: transparent; color: #fff; }
 @media (prefers-color-scheme: dark) { .btn.primary { color: #091723; } }
 .btn.block { width: 100%; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.row > * { min-width: 0; }
-/* Fecha y hora: texto centrado en horizontal y en vertical dentro de su caja (también en iOS) */
-input[type=date], input[type=time] {
-  display: flex; align-items: center; justify-content: center;
-  height: 58px; padding: 0 12px; line-height: 1.2; text-align: center; text-align-last: center;
-}
-input[type=date]::-webkit-date-and-time-value, input[type=time]::-webkit-date-and-time-value {
-  display: block; margin: 0 auto; min-height: 1.2em; line-height: 1.2; text-align: center;
-}
-input[type=date]::-webkit-datetime-edit, input[type=time]::-webkit-datetime-edit,
-input[type=date]::-webkit-datetime-edit-fields-wrapper, input[type=time]::-webkit-datetime-edit-fields-wrapper {
-  padding: 0; margin: 0; text-align: center; line-height: 1.2;
-}
 .seg { display: flex; background: var(--mint); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 14px; }
 .seg button { flex: 1; min-height: 46px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
@@ -165,7 +151,6 @@ footer a { color: inherit; }
 
 /* Móviles estrechos: Día y Hora en vertical para que nunca se corten */
 @media (max-width: 359px) {
-  .row { grid-template-columns: minmax(0, 1fr); }
   .seg button { font-size: .95rem; }
 }
 
@@ -188,3 +173,14 @@ footer a { color: inherit; }
 .net-btn .icon { color: inherit; }
 
 .version { margin-top: 14px; font-size: .78rem; opacity: .75; letter-spacing: .02em; }
+
+/* Línea y sentido (urbano e interurbano) */
+.seg.lines { margin-top: 0; }
+.line-sub { margin: 8px 4px 0; color: var(--muted); font-size: .95rem; text-align: center; }
+.panel label ~ label, .panel .line-sub ~ label, .panel .seg.lines ~ label { margin-top: 16px; }
+.dirbox {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; text-align: center;
+  min-height: 58px; padding: 10px 14px; background: var(--bg); border: 2px solid var(--line); border-radius: 18px;
+  font-weight: 700; font-size: 1.1rem;
+}
+.dirbox .arrow { display: inline-flex; color: var(--muted); }

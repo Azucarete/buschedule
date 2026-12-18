@@ -29,7 +29,7 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.0.3'; // súbelo junto con CACHE en sw.js y el CHANGELOG
+const APP_VERSION = '1.1.0'; // súbelo junto con CACHE en sw.js y el CHANGELOG
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
 
@@ -37,7 +37,7 @@ let DATA = null;
 let holidays = new Set();
 let holidayNames = {};
 let holidaysPending = '';
-let when = null; // null = ahora · {date:'YYYY-MM-DD', time:'HH:MM'}
+let tomorrow = false; // false = hoy · true = ver el día siguiente
 let showAll = false;
 
 /* ---------------------------------------------------------------- utilidades */
@@ -92,7 +92,31 @@ function loadFavs() {
 }
 let favs = loadFavs();
 function saveFavs() { try { localStorage.setItem(FAVS_KEY, JSON.stringify(favs)); } catch (e) { /* ignorar */ } }
-const sameFav = (a, b) => a.net === b.net && a.from === b.from && a.to === b.to;
+const sameFav = (a, b) => a.net === b.net && a.line === b.line && a.dir === b.dir && a.from === b.from && a.to === b.to;
+const isBus = (net) => net.id !== 'tren';
+
+/* Favoritos de bus: {net, line, dir} (línea y sentido). Los antiguos {net, from, to} se convierten. */
+function migrateFavs() {
+  const out = [];
+  for (const f of favs) {
+    let g = f;
+    if (f.net !== 'tren' && f.line == null) {
+      const net = DATA.networks.find((n) => n.id === f.net);
+      g = null;
+      if (net) {
+        for (const line of net.lines) {
+          const block = line.blocks[line.blocks.length - 1];
+          block.dirs.forEach((d, i) => {
+            const a = d.stops.indexOf(f.from), b = d.stops.indexOf(f.to);
+            if (!g && a >= 0 && b > a) g = { net: net.id, line: line.id, dir: i };
+          });
+        }
+      }
+    }
+    if (g && !out.some((x) => sameFav(x, g))) out.push(g);
+  }
+  if (JSON.stringify(out) !== JSON.stringify(favs)) { favs = out; saveFavs(); }
+}
 
 /* ---------------------------------------------------------------- lógica de horarios */
 function dayType(iso) {
@@ -134,6 +158,33 @@ function tripsFor(net, from, to, iso) {
   return out.sort((a, b) => a.dep - b.dep);
 }
 
+/** Salidas de una línea de bus en un sentido (solo cabeceras): {net, line, dir}. */
+function busTrips(net, f, iso) {
+  const line = net.lines.find((l) => l.id === f.line);
+  const block = line && activeBlock(line, iso);
+  const dir = block && block.dirs[f.dir];
+  if (!dir) return [];
+  const last = dir.stops.length - 1;
+  const out = [];
+  for (const t of dir.trips) {
+    if (!runs(net, t, iso) || t.t[0] == null) continue;
+    out.push({ line, dir, trip: t, dep: t.t[0], arr: net.id === 'urbano' ? null : t.t[last] });
+  }
+  return out.sort((a, b) => a.dep - b.dep);
+}
+const tripsOf = (net, f, iso) => (isBus(net) ? busTrips(net, f, iso) : tripsFor(net, f.from, f.to, iso));
+
+/** Cabeceras (nombres) de una línea de bus en un sentido. */
+function busEnds(net, f, iso) {
+  const line = net.lines.find((l) => l.id === f.line);
+  if (!line) return null;
+  const block = activeBlock(line, iso) || line.blocks[line.blocks.length - 1];
+  const dir = block.dirs[f.dir];
+  if (!dir) return null;
+  return { from: stopName(net, dir.stops[0]), to: stopName(net, dir.stops[dir.stops.length - 1]), dirs: block.dirs.length };
+}
+const lineLabel = (net, line) => (net.id === 'urbano' ? line.name : line.id);
+
 /** Paradas a las que se puede llegar desde `from` ese día. */
 function reachable(net, from, iso) {
   const set = new Set();
@@ -148,12 +199,12 @@ function reachable(net, from, iso) {
 }
 
 /** Próximas salidas a partir de `now` (puede pasar a mañana). */
-function upcoming(net, from, to, now, limit) {
+function upcoming(net, f, now, limit) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const res = [];
   for (let off = -1; off <= 3; off++) {
     const iso = isoOf(addDays(now, off));
-    for (const r of tripsFor(net, from, to, iso)) {
+    for (const r of tripsOf(net, f, iso)) {
       const abs = off * 1440 + r.dep;
       if (abs >= nowMin) res.push({ ...r, abs, absArr: r.arr == null ? null : off * 1440 + r.arr });
     }
@@ -174,12 +225,6 @@ function dayWord(abs, now) {
   if (abs < 2880) return 'mañana';
   return cap(dayShort(addDays(now, Math.floor(abs / 1440))));
 }
-function currentNow() {
-  if (!when) return new Date();
-  const [y, m, d] = when.date.split('-').map(Number);
-  const [hh, mm] = when.time.split(':').map(Number);
-  return new Date(y, m - 1, d, hh, mm, 0);
-}
 
 /* ---------------------------------------------------------------- navegación */
 function route() {
@@ -191,7 +236,7 @@ function route() {
 const hashFor = (net, from, to) => `#/t/${net}/${from || ''}/${to || ''}`;
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
-window.addEventListener('hashchange', () => { when = null; showAll = false; window.scrollTo(0, 0); render(); });
+window.addEventListener('hashchange', () => { tomorrow = false; showAll = false; window.scrollTo(0, 0); render(); });
 
 /* ---------------------------------------------------------------- vistas */
 function header(title, sub, back, ico) {
@@ -218,20 +263,23 @@ function renderHome() {
   const favCards = favs.map((f) => {
     const net = DATA.networks.find((n) => n.id === f.net);
     if (!net) return null;
-    const next = upcoming(net, f.from, f.to, now, 3);
+    const next = upcoming(net, f, now, 3);
     const st = NET_STYLE[net.id];
+    const ends = isBus(net) ? busEnds(net, f, isoOf(now)) : { from: stopName(net, f.from), to: stopName(net, f.to) };
+    if (!ends) return null;
+    const fline = isBus(net) ? net.lines.find((l) => l.id === f.line) : null;
     return h('div', { class: 'card fav-card', style: `--accent:${st.accent}` },
       h('button', {
         class: 'fav-remove', 'aria-label': 'Quitar trayecto',
         onclick: (e) => { e.stopPropagation(); if (confirm('¿Quitar este trayecto de tus favoritos?')) { favs = favs.filter((x) => !sameFav(x, f)); saveFavs(); render(); } },
       }, icon('close', 20)),
-      h('div', { class: 'net' }, icon(st.icon, 18), net.name),
-      h('div', { class: 'route' }, stopName(net, f.from), h('span', { class: 'arrow' }, icon('arrow', 18)), stopName(net, f.to)),
+      h('div', { class: 'net' }, icon(st.icon, 18), fline ? `${net.name} · ${lineLabel(net, fline)}` : net.name),
+      h('div', { class: 'route' }, ends.from, h('span', { class: 'arrow' }, icon('arrow', 18)), ends.to),
       next.length
         ? h('div', { class: 'chips' }, next.map((r, i) => h('div', { class: 'chip' + (i === 0 ? ' first' : '') },
           fmt(r.abs), h('small', null, i === 0 ? relative(r.abs, nowMin) : (dayWord(r.abs, now) || r.line.id)))))
         : h('div', { class: 'empty' }, 'Sin salidas próximas'),
-      h('button', { class: 'btn block', style: 'margin-top:12px', onclick: () => go(hashFor(f.net, f.from, f.to)) }, 'Ver todas las salidas'));
+      h('button', { class: 'btn block', style: 'margin-top:12px', onclick: () => go(hashFor(f.net, f.line != null ? f.line : f.from, f.line != null ? f.dir : f.to)) }, 'Ver todas las salidas'));
   }).filter(Boolean);
 
   return h('div', null,
@@ -257,80 +305,104 @@ function renderSearch(r) {
   const net = DATA.networks.find((n) => n.id === r.net);
   if (!net) { go('#/'); return h('div'); }
   const st = NET_STYLE[net.id];
-  const now = currentNow();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const iso = isoOf(now);
+  const nowReal = new Date();
+  const base = tomorrow ? addDays(nowReal, 1) : nowReal;
+  const nowMin = nowReal.getHours() * 60 + nowReal.getMinutes();
+  const iso = isoOf(base);
+  const bus = isBus(net);
 
-  // Valores válidos de origen / destino
-  let from = net.stops.some((s) => s.id === r.from) ? r.from : '';
-  const origins = net.stops.filter((s) => net.lines.some((l) => {
-    const b = activeBlock(l, iso) || l.blocks[l.blocks.length - 1];
-    return b.dirs.some((d) => d.stops.indexOf(s.id) >= 0 && d.stops.indexOf(s.id) < d.stops.length - 1);
-  }));
-  if (!from) from = origins[0].id;
-  const reach = reachable(net, from, iso);
-  const dests = net.stops.filter((s) => reach.has(s.id));
-  const fromGroup = (net.stops.find((s) => s.id === from) || {}).group || '';
-  const preferred = dests.find((s) => (s.group || '') !== fromGroup) || dests[0] || {};
-  let to = dests.some((s) => s.id === r.to) ? r.to : preferred.id || '';
-  if (from !== r.from || to !== r.to) { history.replaceState(null, '', hashFor(net.id, from, to)); }
+  let f, panelTop, ends = null;
+  if (bus) {
+    // Línea y sentido (0 o 1); si el enlace no los trae, se toma la primera línea.
+    const line = net.lines.find((l) => l.id === r.from) || net.lines[0];
+    const dirs = (activeBlock(line, iso) || line.blocks[line.blocks.length - 1]).dirs;
+    const dir = Number(r.to) >= 0 && Number(r.to) < dirs.length && r.to !== '' ? Number(r.to) : 0;
+    if (line.id !== r.from || String(dir) !== r.to) history.replaceState(null, '', hashFor(net.id, line.id, dir));
+    f = { net: net.id, line: line.id, dir };
+    ends = busEnds(net, f, iso);
+    const change = (l, d) => replaceHash(hashFor(net.id, l, d));
+    panelTop = [
+      h('label', null, 'Línea'),
+      h('div', { class: 'seg lines' }, net.lines.map((l) => h('button', { class: l.id === line.id ? 'on' : '', onclick: () => change(l.id, 0) }, lineLabel(net, l)))),
+      net.id === 'interurbano' && line.name.includes(' · ') ? h('p', { class: 'line-sub' }, line.name.split(' · ').slice(1).join(' · ')) : null,
+      h('label', null, 'Sentido'),
+      h('div', { class: 'dirbox' }, h('span', null, ends.from), h('span', { class: 'arrow' }, icon('arrow', 18)), h('span', null, ends.to)),
+      ends.dirs > 1 ? h('div', { class: 'swap-row' },
+        h('button', { class: 'btn', 'aria-label': 'Invertir el sentido', onclick: () => change(line.id, 1 - dir) }, icon('swap', 20), 'Invertir')) : null,
+    ];
+  } else {
+    // Tren: origen y destino a elegir
+    let from = net.stops.some((s) => s.id === r.from) ? r.from : '';
+    const origins = net.stops.filter((s) => net.lines.some((l) => {
+      const b = activeBlock(l, iso) || l.blocks[l.blocks.length - 1];
+      return b.dirs.some((d) => d.stops.indexOf(s.id) >= 0 && d.stops.indexOf(s.id) < d.stops.length - 1);
+    }));
+    if (!from) from = origins[0].id;
+    const reach = reachable(net, from, iso);
+    const dests = net.stops.filter((s) => reach.has(s.id));
+    const fromGroup = (net.stops.find((s) => s.id === from) || {}).group || '';
+    const preferred = dests.find((s) => (s.group || '') !== fromGroup) || dests[0] || {};
+    const to = dests.some((s) => s.id === r.to) ? r.to : preferred.id || '';
+    if (from !== r.from || to !== r.to) history.replaceState(null, '', hashFor(net.id, from, to));
+    f = { net: net.id, from, to };
+    const optionsFor = (list, current) => {
+      const groups = [...new Set(list.map((s) => s.group || ''))];
+      const mk = (s) => h('option', { value: s.id, selected: s.id === current }, s.name);
+      if (groups.length === 1 && groups[0] === '') return list.map(mk);
+      return groups.map((g) => h('optgroup', { label: g || 'Otras' }, list.filter((s) => (s.group || '') === g).map(mk)));
+    };
+    const change = (a, b) => replaceHash(hashFor(net.id, a, b));
+    panelTop = [
+      h('label', { for: 'from' }, 'Salgo de'),
+      h('select', { id: 'from', onchange: (e) => change(e.target.value, to) }, optionsFor(origins, from)),
+      h('div', { class: 'swap-row' },
+        h('button', { class: 'btn', 'aria-label': 'Invertir origen y destino',
+          onclick: () => { const rr = reachable(net, to, iso); if (rr.has(from)) change(to, from); else toast('Ese trayecto no tiene sentido inverso en esta línea.'); } }, icon('swap', 20), 'Invertir')),
+      h('label', { for: 'to' }, 'Voy a'),
+      h('select', { id: 'to', onchange: (e) => change(from, e.target.value) }, optionsFor(dests, to)),
+    ];
+  }
 
-  const optionsFor = (list, current) => {
-    const groups = [...new Set(list.map((s) => s.group || ''))];
-    const mk = (s) => h('option', { value: s.id, selected: s.id === current }, s.name);
-    if (groups.length === 1 && groups[0] === '') return list.map(mk);
-    return groups.map((g) => h('optgroup', { label: g || 'Otras' }, list.filter((s) => (s.group || '') === g).map(mk)));
-  };
-  const change = (f, t) => replaceHash(hashFor(net.id, f, t));
-
-  const list = tripsFor(net, from, to, iso);
-  const next = upcoming(net, from, to, now, 5);
-  const isFav = favs.some((f) => sameFav(f, { net: net.id, from, to }));
+  const list = tripsOf(net, f, iso);
+  const next = tomorrow ? [] : upcoming(net, f, nowReal, 5);
+  const isFav = favs.some((x) => sameFav(x, f));
 
   const warnings = [];
   const notices = [];
   if (net.note) notices.push(net.note);
-  const linesShown = new Set((showAll ? list : next).map((x) => x.line.id));
+  const linesShown = new Set((tomorrow || showAll ? list : next).map((x) => x.line.id));
   net.lines.forEach((l) => { if (l.notice && linesShown.has(l.id)) notices.push(`${l.name}: ${l.notice}`); });
+  if (bus && holidays.has(iso)) notices.push(`${tomorrow ? 'Mañana' : 'Hoy'} es festivo (${holidayNames[iso] || 'festivo'}): rige el horario de domingos y festivos.`);
   if (net.validTo && iso > net.validTo) warnings.push(`Los horarios de tren publicados llegan hasta el ${dayLong(fromIso(net.validTo))}. Se actualizarán cuando Renfe publique los siguientes.`);
 
   const depRow = (x, abs, isNext, past) => h('div', { class: 'dep' + (isNext ? ' next' : '') + (past ? ' past' : ''), style: `--accent:${st.accent}` },
     h('div', { class: 'time' }, fmt(x.dep)),
     h('div', { class: 'meta' },
-      h('span', { class: 'badge' }, x.line.id), x.arr != null ? ['llega ', h('b', null, fmt(x.arr))] : 'cabecera',
+      bus ? null : h('span', { class: 'badge' }, x.line.id),
+      x.arr != null ? ['llega ', h('b', null, fmt(x.arr))] : null,
       x.trip.n ? h('div', { class: 'warn' }, icon('alert', 15), x.trip.n) : null),
-    h('div', { class: 'when' }, abs != null ? [relative(abs, nowMin), dayWord(abs, now) ? h('small', null, dayWord(abs, now)) : null] : null));
+    h('div', { class: 'when' }, abs != null ? [relative(abs, nowMin), dayWord(abs, nowReal) ? h('small', null, dayWord(abs, nowReal)) : null] : null));
 
   let results;
-  if (showAll) {
-    results = [h('div', { class: 'day-title' }, `Todas las salidas · ${cap(dayLong(now))}`),
-      list.length ? list.map((x) => depRow(x, null, false, !when && x.dep < nowMin)) : h('p', { class: 'empty' }, 'No hay salidas ese día entre estas paradas.')];
+  if (tomorrow || showAll) {
+    results = [h('div', { class: 'day-title' }, `${tomorrow ? 'Mañana' : 'Todas las salidas de hoy'} · ${cap(dayLong(base))}`),
+      list.length ? list.map((x) => depRow(x, null, false, !tomorrow && x.dep < nowMin)) : h('p', { class: 'empty' }, 'No hay salidas ese día.')];
   } else {
-    results = [h('div', { class: 'day-title' }, when ? `Desde las ${fmt(nowMin)} del ${dayLong(now)}` : 'Próximas salidas'),
-      next.length ? next.map((x, i) => depRow(x, x.abs, i === 0, false)) : h('p', { class: 'empty' }, 'No hay salidas próximas entre estas paradas. Prueba con otro día.')];
+    results = [h('div', { class: 'day-title' }, 'Próximas salidas'),
+      next.length ? next.map((x, i) => depRow(x, x.abs, i === 0, false)) : h('p', { class: 'empty' }, 'No hay más salidas hoy. Pulsa Mañana para ver las de mañana.')];
   }
 
   return h('div', { style: `--accent:${st.accent}` },
     header(net.name, net.subtitle, true, st.icon),
     h('main', null,
       h('div', { class: 'panel' },
-        h('label', { for: 'from' }, 'Salgo de'),
-        h('select', { id: 'from', onchange: (e) => change(e.target.value, to) }, optionsFor(origins, from)),
-        h('div', { class: 'swap-row' },
-          h('button', { class: 'btn', 'aria-label': 'Invertir origen y destino',
-            onclick: () => { const rr = reachable(net, to, iso); if (rr.has(from)) change(to, from); else toast('Ese trayecto no tiene sentido inverso en esta línea.'); } }, icon('swap', 20), 'Invertir')),
-        h('label', { for: 'to' }, 'Voy a'),
-        h('select', { id: 'to', onchange: (e) => change(from, e.target.value) }, optionsFor(dests, to)),
+        panelTop,
         h('div', { class: 'seg' },
-          h('button', { class: when ? '' : 'on', onclick: () => { when = null; render(); } }, 'Ahora'),
-          h('button', { class: when ? 'on' : '', onclick: () => { if (!when) { const n = new Date(); when = { date: isoOf(n), time: `${pad(n.getHours())}:${pad(n.getMinutes())}` }; } render(); } }, 'Otro día u hora')),
-        when ? h('div', { class: 'row', style: 'margin-top:12px' },
-          h('div', null, h('label', { for: 'd' }, 'Día'), h('input', { id: 'd', type: 'date', value: when.date, onchange: (e) => { if (e.target.value) { when.date = e.target.value; render(); } } })),
-          h('div', null, h('label', { for: 't' }, 'Hora'), h('input', { id: 't', type: 'time', value: when.time, onchange: (e) => { if (e.target.value) { when.time = e.target.value; render(); } } }))) : null,
+          h('button', { class: tomorrow ? '' : 'on', onclick: () => { tomorrow = false; showAll = false; render(); } }, 'Hoy'),
+          h('button', { class: tomorrow ? 'on' : '', onclick: () => { tomorrow = true; render(); } }, 'Mañana')),
         h('div', { class: 'actions' },
           h('button', { class: 'btn' + (isFav ? '' : ' primary'),
             onclick: () => {
-              const f = { net: net.id, from, to };
               if (isFav) favs = favs.filter((x) => !sameFav(x, f)); else favs.push(f);
               saveFavs(); toast(isFav ? 'Trayecto quitado de favoritos' : 'Trayecto guardado en la pantalla de inicio'); render();
             } }, icon('star', 20, isFav), isFav ? 'Guardado' : 'Guardar este trayecto'))),
@@ -338,7 +410,7 @@ function renderSearch(r) {
       warnings.map((n) => h('div', { class: 'notice' }, n)),
       results,
       notices.length ? h('div', { class: 'notice small' }, notices.map((n) => h('p', null, n))) : null,
-      h('button', { class: 'btn block', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Ver solo las próximas' : 'Ver todas las salidas del día')),
+      tomorrow ? null : h('button', { class: 'btn block', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Ver solo las próximas' : 'Ver todas las salidas de hoy')),
     footer());
 }
 
@@ -373,6 +445,7 @@ function applyData(d) {
   holidays = new Set(d.holidays || []);
   holidayNames = d.holidayNames || {};
   holidaysPending = d.holidaysPending || '';
+  migrateFavs();
 }
 async function loadData(fresh) {
   const res = await fetch(DATA_URL, fresh ? { cache: 'reload' } : undefined);
@@ -414,7 +487,7 @@ function registerWorker() {
     $app.replaceChildren(h('main', null, h('div', { class: 'notice' }, 'No se pudieron cargar los horarios. Comprueba la conexión y vuelve a abrir la app.')));
   }
   // Refresca la cuenta atrás cada 30 s si se está viendo "ahora".
-  setInterval(() => { if (!when && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
+  setInterval(() => { if (!tomorrow && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshData(true); });
   registerWorker();
 })();

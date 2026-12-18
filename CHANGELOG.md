@@ -3,6 +3,17 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-18
+
+### Cambiado
+- **Urbano e interurbano:** ahora se elige la **línea** (Línea 1 / Línea 2, M-010 / M-011) y el sentido se muestra de cabecera a cabecera; **Invertir** da la vuelta al sentido. Se ven solo las próximas salidas de la cabecera (y, en el interurbano, la hora de llegada al final).
+- "Otro día u hora" se sustituye por **Hoy / Mañana**: hoy, las próximas salidas; mañana, el horario completo del día siguiente, para planificar.
+- Los favoritos de bus guardan línea y sentido. Los guardados con el sistema anterior se convierten solos al abrir la app.
+- El tren mantiene la elección de estación de origen y destino.
+
+### Añadido
+- Aviso de festivo (horario de domingo) en el día que se está viendo, en urbano e interurbano.
+
 ## [1.0.3] - 2026-12-18
 
 ### Corregido
@@ -49,6 +60,7 @@ Primera versión publicada.
 - Línea 1 del urbano: en domingos y festivos con el Centro Comercial abierto hay salidas extra que solo constan en el PDF oficial.
 - Faltan los 2 festivos locales de San Fernando de 2027 (aún no publicados).
 
+[1.1.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.1.0
 [1.0.3]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.1
