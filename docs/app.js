@@ -43,10 +43,14 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.4.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+const APP_VERSION = '1.4.1'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
 /* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
    sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
 const NOVEDADES = {
+  '1.4.1': [
+    'La pantalla ya no se desplaza de más cuando no hay nada debajo.',
+    'Se ha quitado la barra de desplazamiento y el rebote al llegar al final.',
+  ],
   '1.4.0': [
     'Nueva barra de botones abajo: Inicio, Buscar, Festivos y Novedades.',
     'Inicio queda solo con la frase del día, el tiempo y tus trayectos guardados. Para buscar uno nuevo, el botón Buscar.',

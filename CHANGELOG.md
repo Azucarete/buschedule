@@ -3,6 +3,12 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.4.1] - 2026-12-20
+
+### Corregido
+- Las pantallas cortas ya no se desplazan de más: el hueco de la barra inferior (80 px) se sumaba a la altura de la pantalla y siempre había algo de scroll. Ahora ese hueco va dentro de `#app`, que mide justo la pantalla.
+- Se oculta la **barra de desplazamiento** y se evita el rebote al llegar al final.
+
 ## [1.4.0] - 2026-12-20
 
 ### Añadido
