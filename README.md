@@ -33,7 +33,7 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="assets/screenshots/01-inicio.jpg" width="220" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Próximas salidas de tus trayectos</sub></td>
+<td align="center"><img src="assets/screenshots/01-inicio.jpg" width="220" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Solo tus trayectos guardados</sub></td>
 <td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="220" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Línea y sentido</sub></td>
 <td align="center"><img src="assets/screenshots/03-urbano.jpg" width="220" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Línea y sentido</sub></td>
 <td align="center"><img src="assets/screenshots/04-festivos.jpg" width="220" alt="Sección de festivos"><br><sub><b>Festivos</b><br>Días con horario de domingo</sub></td>
@@ -43,8 +43,9 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 
 ## Funciones
 
+- **Navegación:** barra de cuatro botones abajo (**Inicio**, **Buscar**, **Festivos**, **Novedades**) y cabecera fija que se hace más pequeña al bajar, para saber siempre en qué pantalla estás.
 - **El tiempo:** icono, temperatura y viento de San Fernando a la derecha de la cabecera (con Levante / Poniente). Datos de Open-Meteo.
-- **Frase del día:** una frase breve cada día en la parte superior de la pantalla de inicio, con botón para ocultarla. Van incluidas en la app, sin conexión a servicios externos.
+- **Frase del día:** una frase breve cada día en la parte superior de **Inicio**, con botón para ocultarla. Van incluidas en la app, sin conexión a servicios externos.
 - **Mis trayectos:** guarda tus recorridos habituales y ve las **próximas 3 salidas** nada más abrir la app.
 - **Línea y sentido (bus):** elige la línea (L1/L2, M-010/M-011) y el botón **Invertir** da la vuelta al sentido. En el tren eliges estación de origen y de destino.
 - **Hoy y Mañana:** las próximas salidas de hoy, o el horario completo de mañana para planificar.

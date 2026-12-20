@@ -3,6 +3,18 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-12-20
+
+### Añadido
+- **Barra de botones abajo** con cuatro secciones: **Inicio**, **Buscar**, **Festivos** y **Novedades**. La sección activa queda marcada (dentro de un horario sigue marcado Buscar) y Festivos muestra un punto de aviso mientras falten festivos por cargar.
+- **Pantalla Buscar** con los tres transportes (antes estaban en Inicio).
+- **Cabecera fija:** se queda arriba al hacer scroll y se hace más pequeña (solo título, y el tiempo reducido a icono y temperatura). El título dice en qué pantalla estás.
+
+### Cambiado
+- **Inicio** queda solo con la frase del día, el tiempo y los trayectos guardados; si no hay ninguno, un botón grande "Buscar un trayecto".
+- El pie (Buscar actualización, fuentes y versión) pasa a **Novedades**; Festivos y los horarios ya no llevan pie.
+- "Volver" en un horario regresa a la pantalla de la que se venía (Inicio o Buscar).
+
 ## [1.3.0] - 2026-12-20
 
 ### Añadido

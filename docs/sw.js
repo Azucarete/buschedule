@@ -2,7 +2,7 @@
    Estrategia para TODO (app y datos): primero la red (saltándose la caché del navegador) y,
    si no responde en unos segundos o no hay conexión, la última copia guardada.
    Así, con conexión, siempre se abre la versión más reciente; sin ella, la última descargada. */
-const CACHE = 'buschedule-v13'; // súbelo con cada versión nueva (junto con APP_VERSION en app.js)
+const CACHE = 'buschedule-v14'; // súbelo con cada versión nueva (junto con APP_VERSION en app.js)
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 const NETWORK_TIMEOUT_MS = 4000;
 

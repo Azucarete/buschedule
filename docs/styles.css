@@ -38,7 +38,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 18px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: calc(80px + env(safe-area-inset-bottom)); /* hueco para la barra inferior */
 }
 #app { max-width: 640px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
 
@@ -48,6 +48,7 @@ body {
   color: var(--brand-ink);
   padding: calc(14px + env(safe-area-inset-top)) 18px 16px;
   display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 0; z-index: 4; /* cabecera fija */
 }
 .top h1 { font-size: 1.4rem; margin: 0; flex: 1; font-weight: 800; }
 .top .sub { font-size: .85rem; opacity: .8; font-weight: 400; display: block; }
@@ -139,7 +140,7 @@ footer > div { margin-bottom: 6px; }
 footer .btn { display: block; min-height: 48px; font-size: .95rem; margin: 16px auto 0; }
 footer a { color: inherit; }
 #toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
   background: #101820; color: #fff; padding: 12px 18px; border-radius: 14px; opacity: 0; pointer-events: none;
   transition: opacity .25s, transform .25s; max-width: 90vw; text-align: center; z-index: 10;
 }
@@ -243,4 +244,34 @@ body.bloqueado { position: fixed; left: 0; right: 0; width: 100%; overflow: hidd
 @keyframes girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Cabecera compacta al bajar */
+body.compacta .top { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 8px; }
+body.compacta .top h1 { font-size: 1.1rem; }
+body.compacta .top .sub { display: none; }
+body.compacta .top-ico { width: 36px; height: 36px; border-radius: 12px; }
+body.compacta .top-ico svg { width: 22px; height: 22px; }
+body.compacta .tiempo-v { display: none; }
+body.compacta .tiempo-t { font-size: 1.15rem; }
+body.compacta .tiempo-main svg { width: 24px; height: 24px; }
+
+/* Barra inferior */
+.barra {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 8;
+  background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(20, 32, 46, .07);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.barra-int { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+.barra button {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-height: 68px; padding: 6px 2px; border: 0; background: transparent; color: var(--muted);
+  font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer;
+}
+.barra .pill { display: grid; place-items: center; width: 60px; height: 34px; border-radius: 999px; }
+.barra button[aria-current="page"] { color: var(--ink); }
+.barra button[aria-current="page"] .pill { background: var(--mint); color: var(--cta); }
+.barra button.aviso .pill::after {
+  content: ""; position: absolute; top: 8px; left: calc(50% + 12px); width: 12px; height: 12px;
+  border-radius: 50%; background: var(--cta); border: 2px solid var(--card);
 }

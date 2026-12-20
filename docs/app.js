@@ -31,6 +31,8 @@ const ICONS = {
   wind: '<path d="M3 9h10.2a2.6 2.6 0 1 0-2.6-2.6M3 13h14.2a2.6 2.6 0 1 1-2.6 2.6M3 17h6"/>',
   novedades: '<path d="M12 3l2.2 5.6 5.8 2.2-5.8 2.2L12 18.6 9.8 13 4 10.8l5.8-2.2z"/><path d="M19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
+  home: '<path d="M4 11.2L12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-3.8V15h-5.4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   quote: '<path d="M10 7.5H6.2A1.7 1.7 0 0 0 4.5 9.2v3.6a1.7 1.7 0 0 0 1.7 1.7H9v.8a2.6 2.6 0 0 1-2.6 2.6M19.5 7.5h-3.8a1.7 1.7 0 0 0-1.7 1.7v3.6a1.7 1.7 0 0 0 1.7 1.7H18.5v.8a2.6 2.6 0 0 1-2.6 2.6"/>',
 };
 function icon(name, size = 22, filled = false) {
@@ -41,10 +43,16 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.3.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+const APP_VERSION = '1.4.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
 /* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
    sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
 const NOVEDADES = {
+  '1.4.0': [
+    'Nueva barra de botones abajo: Inicio, Buscar, Festivos y Novedades.',
+    'Inicio queda solo con la frase del día, el tiempo y tus trayectos guardados. Para buscar uno nuevo, el botón Buscar.',
+    'La cabecera se queda fija arriba y se hace más pequeña al bajar, para que sepas siempre en qué pantalla estás.',
+    'Buscar actualización, las fuentes y la versión están ahora en Novedades.',
+  ],
   '1.3.0': [
     'La app se actualiza con más cuidado: avisa de lo nuevo (como aquí) y puedes arrastrar la pantalla hacia abajo para buscar una versión nueva y recargar los horarios.',
     'Nueva pantalla Novedades, en Inicio, para volver a ver estos cambios cuando quieras.',
@@ -302,18 +310,22 @@ function route() {
   const m = location.hash.match(/^#\/t\/([a-z]+)(?:\/([^/]*))?(?:\/([^/]*))?$/);
   if (location.hash === '#/festivos') return { view: 'holidays' };
   if (location.hash === '#/novedades') return { view: 'news' };
+  if (location.hash === '#/buscar') return { view: 'find' };
   if (m) return { view: 'search', net: m[1], from: m[2] || '', to: m[3] || '' };
   return { view: 'home' };
 }
 const hashFor = (net, from, to) => `#/t/${net}/${from || ''}/${to || ''}`;
 function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
 function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
-window.addEventListener('hashchange', () => { tomorrow = false; showAll = false; window.scrollTo(0, 0); render(); });
+let navInterna = false; // pasa a true en cuanto se navega dentro de la app (entonces "Volver" puede retroceder en el historial)
+window.addEventListener('hashchange', () => { navInterna = true; tomorrow = false; showAll = false; window.scrollTo(0, 0); render(); });
+// Volver desde un horario: a la pantalla de la que se venía (Inicio o Buscar); si se entró por un enlace directo, a Buscar.
+function volver() { if (navInterna && history.length > 1) history.back(); else go('#/buscar'); }
 
 /* ---------------------------------------------------------------- vistas */
 function header(title, sub, back, ico, extra) {
   return h('header', { class: 'top' },
-    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => go('#/') }, icon('chevron', 26)) : null,
+    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: volver }, icon('chevron', 26)) : null,
     ico ? h('span', { class: 'top-ico' }, icon(ico, 28)) : null,
     h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null),
     extra);
@@ -404,27 +416,26 @@ function renderHome() {
   }).filter(Boolean);
 
   return h('div', null,
-    header('Horarios', cap(dayLong(now)), false, null, tiempoBox()),
+    header('Inicio', cap(dayLong(now)), false, null, tiempoBox()),
     h('main', null,
       fraseCard(now),
       h('h2', null, 'Mis trayectos'),
-      favCards.length ? favCards : h('p', { class: 'empty' }, 'Aún no tienes trayectos guardados. Elige un transporte y pulsa “Guardar este trayecto”.'),
-      h('h2', null, 'Buscar un trayecto'),
+      favCards.length ? favCards : [
+        h('p', { class: 'empty' }, 'Aún no tienes trayectos guardados. Busca uno y pulsa “Guardar este trayecto”.'),
+        h('button', { class: 'btn primary block', onclick: () => go('#/buscar') }, icon('search', 20), 'Buscar un trayecto'),
+      ]));
+}
+
+/* Pestaña Buscar: elegir el transporte. */
+function renderFind() {
+  return h('div', null,
+    header('Buscar', 'Elige un transporte', false, 'search'),
+    h('main', null,
       h('div', { class: 'nets' }, DATA.networks.map((n) => {
         const st = NET_STYLE[n.id];
         return h('button', { class: 'net-btn', style: `--accent:${st.accent}`, onclick: () => go(hashFor(n.id, '', '')) },
           h('span', { class: 'ico' }, icon(st.icon, 30)), h('div', null, h('b', null, n.name), h('span', null, n.subtitle)));
-      })),
-      h('h2', null, 'Festivos'),
-      h('button', { class: 'net-btn', style: '--accent:var(--cta)', onclick: () => go('#/festivos') },
-        h('span', { class: 'ico' }, icon('calendar', 30)),
-        h('div', null, h('b', null, 'Días festivos'),
-          h('span', null, holidaysPending ? [icon('alert', 15), ' Faltan festivos por añadir'] : 'Los autobuses van con horario de domingo'))),
-      h('h2', null, 'La aplicación'),
-      h('button', { class: 'net-btn', style: '--accent:var(--brand)', onclick: () => go('#/novedades') },
-        h('span', { class: 'ico' }, icon('novedades', 30)),
-        h('div', null, h('b', null, 'Novedades'), h('span', null, `Versión ${APP_VERSION} · qué ha cambiado`)))),
-    footer());
+      }))));
 }
 
 function renderSearch(r) {
@@ -536,15 +547,14 @@ function renderSearch(r) {
       warnings.map((n) => h('div', { class: 'notice' }, n)),
       results,
       notices.length ? h('div', { class: 'notice small' }, notices.map((n) => h('p', null, n))) : null,
-      tomorrow ? null : h('button', { class: 'btn block', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Ver solo las próximas' : 'Ver todas las salidas de hoy')),
-    footer());
+      tomorrow ? null : h('button', { class: 'btn block', onclick: () => { showAll = !showAll; render(); } }, showAll ? 'Ver solo las próximas' : 'Ver todas las salidas de hoy')));
 }
 
 function renderHolidays() {
   const today = isoOf(new Date());
   const list = [...holidays].filter((d) => d >= today).sort();
   return h('div', null,
-    header('Festivos', 'Días con horario de domingo en autobús', true, 'calendar'),
+    header('Festivos', 'Días con horario de domingo en autobús', false, 'calendar'),
     h('main', null,
       holidaysPending ? h('div', { class: 'notice' }, icon('alert', 16), h('b', null, 'Pendiente: '), holidaysPending) : null,
       h('div', { class: 'notice small' }, 'En estos días el urbano y el interurbano circulan con el horario de domingos y festivos. El tren no depende de esta lista: Renfe indica sus fechas exactas.'),
@@ -552,8 +562,7 @@ function renderHolidays() {
       list.length ? list.map((d) => h('div', { class: 'dep', style: '--accent:var(--cta)' },
         h('div', { class: 'time', style: 'font-size:1.5rem' }, fromIso(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })),
         h('div', { class: 'meta' }, h('b', null, cap(fromIso(d).toLocaleDateString('es-ES', { weekday: 'long' }))), h('div', null, holidayNames[d] || 'Festivo')),
-        h('div'))) : h('p', { class: 'empty' }, 'No hay festivos cargados a partir de hoy.')),
-    footer());
+        h('div'))) : h('p', { class: 'empty' }, 'No hay festivos cargados a partir de hoy.')));
 }
 
 /* Pantalla Novedades: todo el historial de cambios, de la versión más nueva a la más antigua. */
@@ -565,7 +574,7 @@ const cmpVersion = (a, b) => {
 function renderNews() {
   const versiones = Object.keys(NOVEDADES).sort((a, b) => cmpVersion(b, a));
   return h('div', null,
-    header('Novedades', `Versión ${APP_VERSION}`, true, 'novedades'),
+    header('Novedades', `Versión ${APP_VERSION}`, false, 'novedades'),
     h('main', null,
       versiones.map((v) => h('section', { class: 'card novedad', style: '--accent:var(--brand)' },
         h('h3', null, `Versión ${v}`),
@@ -577,10 +586,52 @@ function render() {
   if (!DATA) return;
   const r = route();
   const y = window.scrollY;
-  const view = r.view === 'search' ? renderSearch(r) : r.view === 'holidays' ? renderHolidays() : r.view === 'news' ? renderNews() : renderHome();
+  const view = r.view === 'search' ? renderSearch(r)
+    : r.view === 'find' ? renderFind()
+    : r.view === 'holidays' ? renderHolidays()
+    : r.view === 'news' ? renderNews()
+    : renderHome();
   $app.replaceChildren(view);
   window.scrollTo(0, y);
+  pintarBarra(r.view);
+  revisarCabecera();
 }
+
+/* ---------------------------------------------------------------- barra inferior y cabecera fija */
+/* Barra de cuatro botones, fuera de #app (así el gesto de arrastrar para actualizar no la mueve). Se crea una vez. */
+const PESTANAS = [
+  { id: 'home', hash: '#/', texto: 'Inicio', ico: 'home' },
+  { id: 'find', hash: '#/buscar', texto: 'Buscar', ico: 'search' },
+  { id: 'holidays', hash: '#/festivos', texto: 'Festivos', ico: 'calendar' },
+  { id: 'news', hash: '#/novedades', texto: 'Novedades', ico: 'novedades' },
+];
+let barraBotones = null;
+function pintarBarra(vista) {
+  if (!barraBotones) {
+    barraBotones = PESTANAS.map((p) => h('button', { type: 'button', onclick: () => go(p.hash) },
+      h('span', { class: 'pill' }, icon(p.ico, 26)), p.texto));
+    document.body.append(h('nav', { class: 'barra', 'aria-label': 'Secciones' }, h('div', { class: 'barra-int' }, barraBotones)));
+  }
+  const activa = vista === 'search' ? 'find' : vista; // dentro de un horario sigue marcado Buscar
+  PESTANAS.forEach((p, i) => {
+    const b = barraBotones[i];
+    if (p.id === activa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    // Punto de aviso en Festivos mientras falten festivos por cargar.
+    const aviso = p.id === 'holidays' && !!holidaysPending;
+    b.classList.toggle('aviso', aviso);
+    if (aviso) b.setAttribute('aria-label', 'Festivos: faltan festivos por añadir'); else b.removeAttribute('aria-label');
+  });
+}
+
+/* Cabecera fija que se encoge al bajar. Dos umbrales distintos (56 y 8 px) para que no parpadee en el límite. */
+let cabeceraCompacta = false;
+function revisarCabecera() {
+  if (document.body.classList.contains('bloqueado')) return; // con una hoja abierta el scroll del fondo vale 0
+  const y = window.scrollY;
+  const compacta = cabeceraCompacta ? y > 8 : y > 56;
+  if (compacta !== cabeceraCompacta) { cabeceraCompacta = compacta; document.body.classList.toggle('compacta', compacta); }
+}
+window.addEventListener('scroll', revisarCabecera, { passive: true });
 
 /* ---------------------------------------------------------------- datos */
 function applyData(d) {
