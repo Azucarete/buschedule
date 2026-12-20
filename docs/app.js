@@ -29,6 +29,8 @@ const ICONS = {
   snow: '<path d="M7.2 14.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1 4.5 4.5 0 0 0 .4 8.7z"/><path d="M8.5 18.5v.01M12 20.3v.01M15.5 18.5v.01"/>',
   fog: '<path d="M4 8h16M6.5 12h13M4 16h16M8 20h9"/>',
   wind: '<path d="M3 9h10.2a2.6 2.6 0 1 0-2.6-2.6M3 13h14.2a2.6 2.6 0 1 1-2.6 2.6M3 17h6"/>',
+  novedades: '<path d="M12 3l2.2 5.6 5.8 2.2-5.8 2.2L12 18.6 9.8 13 4 10.8l5.8-2.2z"/><path d="M19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/>',
+  refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
   quote: '<path d="M10 7.5H6.2A1.7 1.7 0 0 0 4.5 9.2v3.6a1.7 1.7 0 0 0 1.7 1.7H9v.8a2.6 2.6 0 0 1-2.6 2.6M19.5 7.5h-3.8a1.7 1.7 0 0 0-1.7 1.7v3.6a1.7 1.7 0 0 0 1.7 1.7H18.5v.8a2.6 2.6 0 0 1-2.6 2.6"/>',
 };
 function icon(name, size = 22, filled = false) {
@@ -39,7 +41,36 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.2.0'; // súbelo junto con CACHE en sw.js y el CHANGELOG
+const APP_VERSION = '1.3.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+/* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
+   sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
+const NOVEDADES = {
+  '1.3.0': [
+    'La app se actualiza con más cuidado: avisa de lo nuevo (como aquí) y puedes arrastrar la pantalla hacia abajo para buscar una versión nueva y recargar los horarios.',
+    'Nueva pantalla Novedades, en Inicio, para volver a ver estos cambios cuando quieras.',
+    'Si el móvil no deja guardar tus trayectos favoritos, o algo falla, ahora te lo dice en vez de quedarse parada.',
+    'Más seguridad: la app solo carga lo suyo y el tiempo de Open-Meteo.',
+  ],
+  '1.2.0': [
+    'Frase del día en Inicio, con un botón para ocultarla hasta mañana.',
+    'El tiempo en San Fernando en la cabecera: temperatura, cielo y viento (levante o poniente).',
+  ],
+  '1.1.0': [
+    'En urbano e interurbano se elige la línea y el sentido, y Invertir da la vuelta al trayecto.',
+    'Hoy y Mañana sustituyen a Otro día u hora. Mañana enseña el horario completo.',
+    'Aviso de festivo en el día que estás viendo.',
+  ],
+  '1.0.3': ['La fecha y la hora quedan bien centradas en sus cajas.'],
+  '1.0.2': [
+    'La app instalada se actualiza sola al abrirla y muestra su versión al final de la pantalla.',
+  ],
+  '1.0.1': [
+    'Iconos propios en lugar de emojis y pie de página centrado.',
+    'Las cajas de día y hora ya no se salen de la pantalla en móviles estrechos.',
+  ],
+  '1.0.0': ['Primera versión: tren, interurbano y urbano de San Fernando, con favoritos y festivos.'],
+};
+const VERSION_VISTA_KEY = 'buschedule.version.vista'; // última versión cuyas novedades ya se vieron
 const FAVS_KEY = 'buschedule.favs.v1';
 const DATA_URL = 'data/schedules.json';
 const FRASES_URL = 'data/frases.json';
@@ -49,6 +80,14 @@ const TIEMPO_URL = 'https://api.open-meteo.com/v1/forecast?latitude=36.46&longit
 const TIEMPO_KEY = 'buschedule.tiempo.v1';
 const TIEMPO_FRESCO = 15 * 60000;  // no se vuelve a pedir antes de 15 min
 const TIEMPO_MAX = 3 * 3600000;    // con más de 3 h de antigüedad se oculta (sin conexión)
+
+/* localStorage puede fallar (bloqueado o lleno): estas dos nunca lanzan error. */
+function leerLocal(clave) {
+  try { return localStorage.getItem(clave); } catch (e) { return null; }
+}
+function escribirLocal(clave, valor) {
+  try { localStorage.setItem(clave, valor); return true; } catch (e) { return false; }
+}
 
 let DATA = null;
 let holidays = new Set();
@@ -62,12 +101,20 @@ let TIEMPO = null; // {t, temp, code, wind, dir, day}; si no hay datos recientes
 /* ---------------------------------------------------------------- utilidades */
 const $app = document.getElementById('app');
 
+/* Con la política de seguridad no se admiten atributos style="..."; los estilos se ponen uno a uno por código. */
+function aplicarEstilo(el, texto) {
+  for (const decl of String(texto).split(';')) {
+    const i = decl.indexOf(':');
+    if (i > 0) el.style.setProperty(decl.slice(0, i).trim(), decl.slice(i + 1).trim());
+  }
+}
+
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style') el.setAttribute('style', v);
+    else if (k === 'style') aplicarEstilo(el, v);
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'value') el.value = v;
     else if (k === 'selected' || k === 'disabled') el[k] = !!v;
@@ -89,20 +136,23 @@ const dayLong = (d) => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'nu
 const dayShort = (d) => d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function toast(msg) {
+/* Aviso breve. Con esError sale en rojo y dura más (para fallos). */
+function toast(msg, esError) {
   const t = document.getElementById('toast');
   t.textContent = msg;
+  t.classList.toggle('error', !!esError);
+  t.setAttribute('role', esError ? 'alert' : 'status');
   t.classList.add('show');
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => t.classList.remove('show'), 3200);
+  toast.t = setTimeout(() => t.classList.remove('show'), esError ? 5500 : 3200);
 }
 
 /* ---------------------------------------------------------------- favoritos */
 function loadFavs() {
   try {
-    const raw = localStorage.getItem(FAVS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) { /* sin almacenamiento */ }
+    const raw = leerLocal(FAVS_KEY);
+    if (raw) { const v = JSON.parse(raw); if (Array.isArray(v)) return v; }
+  } catch (e) { /* dato dañado: se empieza con los de serie */ }
   // Primera vez: los dos sentidos del trayecto de tren habitual.
   return [
     { net: 'tren', from: '51406', to: '51400' },
@@ -110,7 +160,9 @@ function loadFavs() {
   ];
 }
 let favs = loadFavs();
-function saveFavs() { try { localStorage.setItem(FAVS_KEY, JSON.stringify(favs)); } catch (e) { /* ignorar */ } }
+function saveFavs() {
+  if (!escribirLocal(FAVS_KEY, JSON.stringify(favs))) toast('No se pudo guardar en el móvil: tus trayectos favoritos no se conservarán al cerrar la app.', true);
+}
 const sameFav = (a, b) => a.net === b.net && a.line === b.line && a.dir === b.dir && a.from === b.from && a.to === b.to;
 const isBus = (net) => net.id !== 'tren';
 
@@ -249,6 +301,7 @@ function dayWord(abs, now) {
 function route() {
   const m = location.hash.match(/^#\/t\/([a-z]+)(?:\/([^/]*))?(?:\/([^/]*))?$/);
   if (location.hash === '#/festivos') return { view: 'holidays' };
+  if (location.hash === '#/novedades') return { view: 'news' };
   if (m) return { view: 'search', net: m[1], from: m[2] || '', to: m[3] || '' };
   return { view: 'home' };
 }
@@ -299,7 +352,7 @@ function footer() {
     tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
     h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca; el tiempo, de Open-Meteo. Es una ayuda: ante dudas, consulta la web oficial.'),
     h('button', { class: 'btn', onclick: () => refreshData() }, 'Buscar actualización'),
-    h('div', { class: 'version' }, `Buschedule v${APP_VERSION}`));
+    h('div', { class: 'version' }, `Versión ${APP_VERSION}`));
 }
 
 /* Frase del día: una por fecha en data/frases.json. Pasada la última fecha, se repiten en orden. */
@@ -310,8 +363,8 @@ function fraseDeHoy(now) {
   const dia = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5);
   return FRASES[isoOf(now)] || lista[dia % lista.length];
 }
-function fraseOculta(iso) { try { return localStorage.getItem(FRASE_KEY) === iso; } catch (e) { return false; } }
-function ocultarFrase(iso) { try { localStorage.setItem(FRASE_KEY, iso); } catch (e) { /* ignorar */ } render(); }
+function fraseOculta(iso) { return leerLocal(FRASE_KEY) === iso; }
+function ocultarFrase(iso) { escribirLocal(FRASE_KEY, iso); render(); }
 
 function fraseCard(now) {
   const texto = fraseDeHoy(now);
@@ -366,7 +419,11 @@ function renderHome() {
       h('button', { class: 'net-btn', style: '--accent:var(--cta)', onclick: () => go('#/festivos') },
         h('span', { class: 'ico' }, icon('calendar', 30)),
         h('div', null, h('b', null, 'Días festivos'),
-          h('span', null, holidaysPending ? [icon('alert', 15), ' Faltan festivos por añadir'] : 'Los autobuses van con horario de domingo')))),
+          h('span', null, holidaysPending ? [icon('alert', 15), ' Faltan festivos por añadir'] : 'Los autobuses van con horario de domingo'))),
+      h('h2', null, 'La aplicación'),
+      h('button', { class: 'net-btn', style: '--accent:var(--brand)', onclick: () => go('#/novedades') },
+        h('span', { class: 'ico' }, icon('novedades', 30)),
+        h('div', null, h('b', null, 'Novedades'), h('span', null, `Versión ${APP_VERSION} · qué ha cambiado`)))),
     footer());
 }
 
@@ -499,11 +556,28 @@ function renderHolidays() {
     footer());
 }
 
+/* Pantalla Novedades: todo el historial de cambios, de la versión más nueva a la más antigua. */
+const cmpVersion = (a, b) => {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+};
+function renderNews() {
+  const versiones = Object.keys(NOVEDADES).sort((a, b) => cmpVersion(b, a));
+  return h('div', null,
+    header('Novedades', `Versión ${APP_VERSION}`, true, 'novedades'),
+    h('main', null,
+      versiones.map((v) => h('section', { class: 'card novedad', style: '--accent:var(--brand)' },
+        h('h3', null, `Versión ${v}`),
+        h('ul', null, NOVEDADES[v].map((t) => h('li', null, t)))))),
+    footer());
+}
+
 function render() {
   if (!DATA) return;
   const r = route();
   const y = window.scrollY;
-  const view = r.view === 'search' ? renderSearch(r) : r.view === 'holidays' ? renderHolidays() : renderHome();
+  const view = r.view === 'search' ? renderSearch(r) : r.view === 'holidays' ? renderHolidays() : r.view === 'news' ? renderNews() : renderHome();
   $app.replaceChildren(view);
   window.scrollTo(0, y);
 }
@@ -533,19 +607,19 @@ async function loadFrases() {
 /* El tiempo se guarda en el móvil para mostrarlo al instante y se renueva cada 15 min como mucho. */
 function readTiempoCache() {
   try {
-    const c = JSON.parse(localStorage.getItem(TIEMPO_KEY));
+    const c = JSON.parse(leerLocal(TIEMPO_KEY));
     if (c && typeof c.t === 'number' && typeof c.temp === 'number') TIEMPO = c;
   } catch (e) { /* sin copia */ }
 }
-async function loadTiempo() {
-  if (TIEMPO && Date.now() - TIEMPO.t < TIEMPO_FRESCO) return;
+async function loadTiempo(forzar) {
+  if (!forzar && TIEMPO && Date.now() - TIEMPO.t < TIEMPO_FRESCO) return;
   try {
     const res = await fetch(TIEMPO_URL, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined });
     if (!res.ok) return;
     const c = (await res.json()).current;
     if (!c || typeof c.temperature_2m !== 'number' || typeof c.wind_speed_10m !== 'number') return;
     TIEMPO = { t: Date.now(), temp: Math.round(c.temperature_2m), code: Number(c.weather_code), wind: Math.round(c.wind_speed_10m), dir: Number(c.wind_direction_10m), day: c.is_day === 1 };
-    try { localStorage.setItem(TIEMPO_KEY, JSON.stringify(TIEMPO)); } catch (e) { /* ignorar */ }
+    escribirLocal(TIEMPO_KEY, JSON.stringify(TIEMPO));
     render();
   } catch (e) { /* sin conexión: se queda el último valor reciente, si lo hay */ }
 }
@@ -560,20 +634,175 @@ async function refreshData(silent) {
   }
 }
 
-/* Actualización de la propia app: se comprueba si hay versión nueva en cada apertura y, cuando
-   termina de instalarse, la página se recarga sola (una vez) para mostrarla. */
+/* ---------------------------------------------------------------- hoja de novedades */
+/* Hoja que sube desde abajo. Se cierra con el botón, tocando fuera o con Escape. Mientras está abierta, el fondo no se mueve. */
+let hojaAbierta = null;
+function abrirHoja({ titulo, subtitulo, contenido, textoBoton, alCerrar }) {
+  if (hojaAbierta) return;
+  const anterior = document.activeElement;
+  const posicion = window.scrollY;
+  const alTeclear = (e) => { if (e.key === 'Escape') cerrar(); };
+  const cerrar = () => {
+    if (hojaAbierta !== velo) return;
+    hojaAbierta = null;
+    document.removeEventListener('keydown', alTeclear);
+    velo.classList.add('saliendo');
+    setTimeout(() => {
+      velo.remove();
+      document.body.classList.remove('bloqueado');
+      document.body.style.top = '';
+      window.scrollTo(0, posicion);
+      if (anterior && anterior.focus) anterior.focus();
+      if (alCerrar) alCerrar();
+      recargarSiPendiente();
+    }, 220);
+  };
+  const boton = h('button', { type: 'button', class: 'btn primary block', onclick: cerrar }, textoBoton || 'Cerrar');
+  const velo = h('div', { class: 'velo', onclick: (e) => { if (e.target === velo) cerrar(); } },
+    h('div', { class: 'dialogo', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'titulo-hoja' },
+      h('h2', { id: 'titulo-hoja' }, titulo),
+      subtitulo ? h('p', { class: 'dialogo-sub' }, subtitulo) : null,
+      h('div', { class: 'dialogo-cuerpo' }, contenido),
+      boton));
+  velo.addEventListener('touchmove', (e) => { if (!e.target.closest('.dialogo')) e.preventDefault(); }, { passive: false });
+  document.body.style.top = -posicion + 'px';
+  document.body.classList.add('bloqueado');
+  hojaAbierta = velo;
+  document.body.append(velo);
+  document.addEventListener('keydown', alTeclear);
+  boton.focus({ preventScroll: true });
+}
+
+/* La primera vez que se abre una versión nueva: sus cambios (o los de todas las que se hayan saltado). */
+function mostrarNovedades() {
+  const vista = leerLocal(VERSION_VISTA_KEY);
+  if (vista === APP_VERSION) return;
+  const versiones = Object.keys(NOVEDADES)
+    .filter((v) => cmpVersion(v, APP_VERSION) <= 0 && (vista ? cmpVersion(v, vista) > 0 : v === APP_VERSION))
+    .sort((a, b) => cmpVersion(b, a));
+  if (!versiones.length) { escribirLocal(VERSION_VISTA_KEY, APP_VERSION); return; }
+  abrirHoja({
+    titulo: 'Buschedule se ha actualizado',
+    subtitulo: versiones.length > 1 ? null : `Versión ${APP_VERSION}`,
+    contenido: versiones.map((v) => h('div', { class: 'novedad-bloque' },
+      versiones.length > 1 ? h('p', { class: 'novedad-version' }, `Versión ${v}`) : null,
+      h('ul', null, NOVEDADES[v].map((t) => h('li', null, t))))),
+    textoBoton: 'Entendido',
+    alCerrar: () => escribirLocal(VERSION_VISTA_KEY, APP_VERSION),
+  });
+}
+
+/* ---------------------------------------------------------------- actualización de la propia app (docs/actualizaciones.md) */
+/* Se comprueba si hay versión nueva en cada apertura y al volver a la app; cuando termina de instalarse,
+   la página se recarga sola (una vez). Si hay algo a medias (hoja abierta o un desplegable en uso), la recarga espera. */
+let registro = null;       // registro del service worker, para buscar versión nueva a mano
+let recargaPendiente = false;
+const hayFormularioAbierto = () => !!hojaAbierta || !!(document.activeElement && document.activeElement.matches('select,input,textarea'));
+function recargarSiPendiente() {
+  if (recargaPendiente && !hayFormularioAbierto()) location.reload();
+}
 function registerWorker() {
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller; // en la primera instalación no se recarga
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController && !reloading) { reloading = true; location.reload(); }
+    if (!hadController || reloading) return;
+    if (hayFormularioAbierto()) { recargaPendiente = true; return; }
+    reloading = true;
+    location.reload();
   });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    registro = reg;
     reg.update().catch(() => {});
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
+  // Cuando ya no hay nada a medias (se sale del desplegable, se elige algo, se cambia de pantalla o de app), se recarga.
+  for (const ev of ['focusout', 'change', 'visibilitychange']) document.addEventListener(ev, () => setTimeout(recargarSiPendiente, 300));
+  window.addEventListener('hashchange', recargarSiPendiente);
 }
+
+/* ---------------------------------------------------------------- arrastrar hacia abajo para actualizar */
+/* Con la pantalla arriba del todo, arrastrar hacia abajo busca una versión nueva y vuelve a leer horarios y tiempo.
+   El arrastre se mide desde que el dedo está sobre la pantalla ya arriba (vale también tras un deslizamiento largo).
+   No actúa con una hoja o un desplegable abiertos. */
+function iniciarArrastrarParaActualizar() {
+  const UMBRAL = 48; // distancia ya amortiguada (la mitad de lo que se mueve el dedo)
+  const rueda = icon('refresh', 22);
+  const indicador = h('div', { class: 'ptr', 'aria-hidden': 'true' }, rueda);
+  document.body.append(indicador);
+  let inicioY = null, distancia = 0, ocupado = false, tocando = false;
+
+  const colocar = (d, suave) => {
+    indicador.classList.toggle('suave', !!suave);
+    $app.classList.toggle('suave', !!suave);
+    $app.style.transform = d ? `translateY(${d}px)` : '';
+    indicador.style.opacity = String(Math.min(1, d / UMBRAL));
+    indicador.style.transform = `translateY(${d * 0.5}px)`;
+    if (!ocupado) rueda.style.transform = `rotate(${d * 4}deg)`;
+  };
+
+  async function actualizar() {
+    ocupado = true;
+    rueda.style.transform = '';
+    indicador.classList.add('girando');
+    colocar(UMBRAL, true);
+    const minimo = new Promise((r) => setTimeout(r, 700));
+    let nueva = false, fallo = false, cambio = false;
+    try { if (registro) { await registro.update(); nueva = !!(registro.installing || registro.waiting); } } catch (e) { fallo = true; }
+    if (!nueva) {
+      try { const d = await loadData(true); cambio = !DATA || d.digest !== DATA.digest; applyData(d); render(); fallo = false; } catch (e) { fallo = true; }
+      loadTiempo(true);
+    }
+    await minimo;
+    indicador.classList.remove('girando');
+    ocupado = false;
+    colocar(0, true);
+    toast(nueva ? 'Instalando la versión nueva' : fallo ? 'Sin conexión: se usan los datos guardados' : cambio ? 'Horarios actualizados' : 'Todo al día');
+  }
+
+  const soltar = () => {
+    if (!tocando) return;
+    tocando = false; inicioY = null;
+    if (distancia >= UMBRAL) actualizar(); else if (distancia > 0) colocar(0, true);
+    distancia = 0;
+  };
+  document.addEventListener('touchstart', (e) => {
+    tocando = !ocupado && !hayFormularioAbierto() && e.touches.length === 1;
+    inicioY = null; distancia = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!tocando) return;
+    const y = e.touches[0].clientY;
+    if (window.scrollY > 0) { // todavía se está bajando por la pantalla: no es un arrastre
+      inicioY = null;
+      if (distancia > 0) { distancia = 0; colocar(0, true); }
+      return;
+    }
+    if (inicioY === null) inicioY = y;
+    const dy = y - inicioY;
+    if (dy <= 0) { // el dedo sube: se vuelve a medir desde aquí
+      inicioY = y;
+      if (distancia > 0) { distancia = 0; colocar(0, true); }
+      return;
+    }
+    e.preventDefault(); // evita el rebote propio del navegador
+    distancia = Math.min(dy * 0.5, 100);
+    colocar(distancia, false);
+  }, { passive: false });
+  document.addEventListener('touchend', soltar);
+  document.addEventListener('touchcancel', () => { tocando = false; inicioY = null; distancia = 0; colocar(0, true); });
+}
+
+/* Si algo falla sin que nadie lo espere, se avisa (como mucho cada 10 s) en vez de dejar la pantalla sin responder. */
+let ultimoAvisoFallo = 0;
+function avisarFallo() {
+  const ahora = Date.now();
+  if (ahora - ultimoAvisoFallo < 10000) return;
+  ultimoAvisoFallo = ahora;
+  toast('Algo ha fallado. Tus trayectos están guardados; si se repite, cierra y abre la app.', true);
+}
+window.addEventListener('error', avisarFallo);
+window.addEventListener('unhandledrejection', avisarFallo);
 
 (async function init() {
   $app.append(h('main', null, h('p', { class: 'empty' }, 'Cargando horarios…')));
@@ -586,8 +815,10 @@ function registerWorker() {
   } catch (e) {
     $app.replaceChildren(h('main', null, h('div', { class: 'notice' }, 'No se pudieron cargar los horarios. Comprueba la conexión y vuelve a abrir la app.')));
   }
+  if (DATA) mostrarNovedades();
   // Refresca la cuenta atrás cada 30 s si se está viendo "ahora".
-  setInterval(() => { if (!tomorrow && document.visibilityState === 'visible' && !document.activeElement.matches('select,input')) render(); }, 30000);
+  setInterval(() => { if (!tomorrow && document.visibilityState === 'visible' && !document.activeElement.matches('select,input') && !hojaAbierta) render(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshData(true); loadTiempo(); } });
   registerWorker();
+  iniciarArrastrarParaActualizar();
 })();

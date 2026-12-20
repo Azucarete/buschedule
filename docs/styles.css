@@ -111,7 +111,7 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
 @media (prefers-color-scheme: dark) { .btn.primary { color: #091723; } }
 .btn.block { width: 100%; }
 .seg { display: flex; background: var(--mint); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 14px; }
-.seg button { flex: 1; min-height: 46px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
+.seg button { flex: 1; min-height: 48px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
 .seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
 .actions { margin-top: 14px; display: flex; gap: 10px; }
 .actions .btn { flex: 1; }
@@ -199,3 +199,48 @@ footer a { color: inherit; }
 .tiempo-t { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tiempo-v { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 2px; font-size: .75rem; opacity: .85; white-space: nowrap; }
 .top h1 { min-width: 0; }
+
+/* Aviso de error (en rojo) */
+#toast.error { background: #b3261e; max-width: calc(100vw - 32px); }
+
+/* Hoja de novedades: sube desde abajo */
+.velo {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom));
+  background: rgba(9, 23, 35, .5); animation: aparecer .2s ease-out;
+}
+.dialogo {
+  display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; max-height: 85vh; overflow: hidden;
+  padding: 24px; border-radius: 32px; background: var(--card); color: var(--ink); overscroll-behavior: contain;
+  animation: subir .3s cubic-bezier(.2, .8, .2, 1);
+}
+.dialogo h2 { margin: 0; font-size: 1.35rem; }
+.dialogo-sub { margin: 0; color: var(--muted); }
+.dialogo-cuerpo { display: flex; flex-direction: column; gap: 14px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.dialogo-cuerpo::-webkit-scrollbar { display: none; }
+.dialogo .btn { flex: none; }
+.dialogo ul, .novedad ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.novedad-version { margin: 0 0 6px; font-weight: 800; }
+.novedad h3 { margin: 0 0 8px; font-size: 1.1rem; }
+body.bloqueado { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden; }
+.velo.saliendo { animation: desaparecer .2s ease-in forwards; }
+.velo.saliendo .dialogo { animation: bajar .2s ease-in forwards; }
+
+/* Arrastrar para actualizar */
+.ptr {
+  position: fixed; z-index: 5; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px);
+  width: 40px; height: 40px; margin-left: -20px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none;
+}
+.ptr.suave, #app.suave { transition: transform .25s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.ptr.girando .icon { animation: girar .8s linear infinite; }
+
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes desaparecer { to { opacity: 0; } }
+@keyframes subir { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes bajar { to { opacity: 0; transform: translateY(40px); } }
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

@@ -50,6 +50,7 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 - **Hoy y Mañana:** las próximas salidas de hoy, o el horario completo de mañana para planificar.
 - **Festivos:** autobuses con horario de domingo en los días festivos, con la lista a la vista y aviso de los que faltan por cargar.
 - **Sin conexión:** guarda los últimos horarios en el móvil.
+- **Se actualiza sola:** al abrirla busca versión nueva, avisa de las novedades (y quedan en la pantalla **Novedades**) y se puede arrastrar la pantalla hacia abajo para actualizar a mano. Ver [documentacion/actualizaciones.md](documentacion/actualizaciones.md).
 - **Siempre al día:** una tarea automática actualiza los horarios cada día.
 - **Tema claro y oscuro** automático, con iconos propios en SVG.
 
@@ -82,6 +83,7 @@ flowchart LR
 - Es una **web estática**: HTML, CSS y JavaScript sin dependencias ni paso de compilación, alojada en GitHub Pages.
 - Un script de Python convierte las tres fuentes en un único JSON. Cada transporte se procesa por separado: **si una fuente falla o cambia de formato, se conservan los datos anteriores de ese transporte** y la tarea termina en rojo (GitHub avisa por correo).
 - Un *service worker* hace que la app abra al instante y funcione sin cobertura.
+- **Seguridad:** política de seguridad de contenido; la app solo se conecta a su propio sitio y a Open-Meteo (el tiempo). Ver [documentacion/seguridad.md](documentacion/seguridad.md).
 
 ### Fuentes de datos
 
@@ -103,6 +105,7 @@ config/holidays.json   Festivos (fechas, nombres y avisos pendientes)
 scripts/build_data.py  Descarga y convierte las fuentes
 scripts/make_icons.py  Genera los iconos de la app instalada
 .github/workflows/     Actualización diaria de los horarios
+documentacion/        Cómo se actualiza la app y notas de seguridad
 assets/                Capturas y QR de este README
 ```
 

@@ -3,6 +3,21 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-20
+
+### Añadido
+- **Aviso de novedades:** la primera vez que se abre una versión nueva sale una hoja "Buschedule se ha actualizado" con los cambios (todos, si se saltaron varias versiones) y un botón "Entendido".
+- **Pantalla Novedades** (en Inicio, bajo "La aplicación") con el historial completo de cambios.
+- **Arrastrar hacia abajo para actualizar:** con la pantalla arriba del todo, busca una versión nueva, vuelve a leer los horarios y el tiempo y avisa ("Todo al día", "Horarios actualizados", "Instalando la versión nueva" o "Sin conexión").
+- Aviso en rojo si el móvil no deja guardar los trayectos favoritos, y aviso discreto (como mucho cada 10 s) si algo falla de forma inesperada.
+- **Política de seguridad de contenido** y `referrer` sin envío: la app solo carga lo suyo y se conecta únicamente a `api.open-meteo.com` (el tiempo). Documentación en `documentacion/`.
+
+### Cambiado
+- Si llega una versión nueva con un desplegable o la hoja abiertos, la recarga automática espera a que se cierren (para no perder lo que se estaba haciendo).
+- El service worker solo guarda en la caché respuestas propias y correctas.
+- El pie dice "Versión X.Y.Z"; los botones Hoy / Mañana miden 48 px.
+- Los estilos dinámicos se aplican por código (`style.setProperty`) en lugar de atributos `style`, necesario para la nueva política.
+
 ## [1.2.0] - 2026-12-18
 
 ### Añadido
@@ -68,6 +83,8 @@ Primera versión publicada.
 - Línea 1 del urbano: en domingos y festivos con el Centro Comercial abierto hay salidas extra que solo constan en el PDF oficial.
 - Faltan los 2 festivos locales de San Fernando de 2027 (aún no publicados).
 
+[1.3.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.3.0
+[1.2.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.1.0
 [1.0.3]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.3
 [1.0.2]: https://github.com/Azucarete/buschedule/releases/tag/v1.0.2
