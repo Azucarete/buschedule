@@ -53,7 +53,8 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 - **Sin conexión:** guarda los últimos horarios en el móvil.
 - **Se actualiza sola:** al abrirla busca versión nueva, avisa de las novedades (y quedan en la pantalla **Novedades**) y se puede arrastrar la pantalla hacia abajo para actualizar a mano. Ver [documentacion/actualizaciones.md](documentacion/actualizaciones.md).
 - **Siempre al día:** una tarea automática actualiza los horarios cada día.
-- **Tema claro y oscuro** automático, con iconos propios en SVG.
+- **Tema claro y oscuro:** automático por defecto, o fijado a mano (Auto, Claro, Oscuro) desde Novedades. Iconos propios en SVG.
+- **Pantalla de inicio animada** con el icono y el nombre al abrir la app.
 
 ## Instalar en el móvil
 

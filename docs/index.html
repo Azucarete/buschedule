@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Buschedule · Horarios</title>
   <meta name="description" content="Horarios de autobús urbano e interurbano de San Fernando y Cercanías Bahía Sur – El Puerto de Santa María.">
+  <meta name="color-scheme" content="light dark"> <!-- el lienzo vacío nace del color del sistema: sin destello blanco -->
   <meta name="theme-color" content="#112231">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -15,9 +16,57 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Horarios">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <!-- arranque:inicio (lo genera scripts/generar_inicio.py) -->
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1320x2868-claro.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1320x2868-oscuro.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1260x2736-claro.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1260x2736-oscuro.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1206x2622-claro.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1206x2622-oscuro.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1290x2796-claro.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1290x2796-oscuro.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1179x2556-claro.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1179x2556-oscuro.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1170x2532-claro.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1170x2532-oscuro.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1284x2778-claro.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1284x2778-oscuro.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1125x2436-claro.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1125x2436-oscuro.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1242x2688-claro.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1242x2688-oscuro.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-828x1792-claro.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-828x1792-oscuro.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1242x2208-claro.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-1242x2208-oscuro.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-750x1334-claro.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-750x1334-oscuro.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-640x1136-claro.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)">
+  <link rel="apple-touch-startup-image" href="inicio/arranque-640x1136-oscuro.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)">
+  <!-- arranque:fin -->
   <link rel="stylesheet" href="styles.css">
+  <script src="tema.js"></script>
 </head>
 <body>
+  <!-- Animación de inicio: está en el marcado para verse desde el primer instante; app.js la retira al terminar. -->
+  <div id="inicio" aria-hidden="true">
+    <div class="inicio-marca">
+      <!-- El icono de la app dibujado aquí mismo (misma geometría que scripts/make_icons.py): no se descarga nada. -->
+      <svg class="inicio-icono" viewBox="0 0 1024 1024" width="112" height="112" focusable="false">
+        <rect width="1024" height="1024" rx="225" fill="#112231"/>
+        <rect x="211" y="181" width="602" height="571" rx="70" fill="#fff"/>
+        <rect x="261" y="241" width="502" height="230" rx="36" fill="#112231"/>
+        <circle cx="316" cy="648" r="45" fill="#112231"/>
+        <circle cx="708" cy="648" r="45" fill="#112231"/>
+        <rect x="281" y="753" width="100" height="55" fill="#fff"/>
+        <rect x="643" y="753" width="100" height="55" fill="#fff"/>
+        <circle cx="402" cy="823" r="36" fill="#2a8a4a"/>
+        <circle cx="512" cy="823" r="36" fill="#d9730d"/>
+        <circle cx="622" cy="823" r="36" fill="#2a6fdb"/>
+      </svg>
+      <p class="inicio-nombre">Buschedule</p>
+    </div>
+  </div>
   <div id="app" aria-live="polite"></div>
   <div id="toast" role="status"></div>
   <noscript>Esta aplicación necesita JavaScript.</noscript>

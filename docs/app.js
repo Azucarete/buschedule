@@ -43,10 +43,14 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.4.1'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+const APP_VERSION = '1.5.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
 /* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
    sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
 const NOVEDADES = {
+  '1.5.0': [
+    'Al abrir la app sale un momento el icono y el nombre, y luego se desvanece para mostrar el inicio.',
+    'Nuevo selector de apariencia en Novedades: Auto (sigue al móvil), Claro u Oscuro. Se recuerda la elección.',
+  ],
   '1.4.1': [
     'La pantalla ya no se desplaza de más cuando no hay nada debajo.',
     'Se ha quitado la barra de desplazamiento y el rebote al llegar al final.',
@@ -360,6 +364,22 @@ function tiempoBox() {
     h('div', { class: 'tiempo-v' }, icon('wind', 14), `${viento ? viento + ' ' : ''}${TIEMPO.wind} km/h`));
 }
 
+/* Selector de apariencia. «Auto» sigue al móvil. tema.js la aplica; aquí solo se guarda la elección. */
+function selectorApariencia() {
+  const opciones = [['auto', 'Auto'], ['claro', 'Claro'], ['oscuro', 'Oscuro']];
+  const actual = temaGuardado();
+  const botones = opciones.map(([valor, texto]) => h('button', {
+    class: valor === actual ? 'on' : '', 'aria-pressed': valor === actual ? 'true' : 'false',
+    onclick: () => {
+      aplicarTema(valor);
+      if (escribirLocal(CLAVE_TEMA, valor)) toast('Apariencia: ' + texto.toLowerCase());
+      else toast('No se pudo guardar la apariencia', true);
+      opciones.forEach(([v], i) => { botones[i].classList.toggle('on', v === valor); botones[i].setAttribute('aria-pressed', v === valor ? 'true' : 'false'); });
+    },
+  }, texto));
+  return h('section', { class: 'apariencia' }, h('strong', null, 'Apariencia'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Apariencia' }, botones));
+}
+
 function footer() {
   const upd = DATA && DATA.updated ? new Date(DATA.updated) : null;
   const tren = DATA && DATA.networks.find((n) => n.id === 'tren');
@@ -367,6 +387,7 @@ function footer() {
     upd ? h('div', null, `Horarios actualizados el ${upd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null,
     tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
     h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca; el tiempo, de Open-Meteo. Es una ayuda: ante dudas, consulta la web oficial.'),
+    selectorApariencia(),
     h('button', { class: 'btn', onclick: () => refreshData() }, 'Buscar actualización'),
     h('div', { class: 'version' }, `Versión ${APP_VERSION}`));
 }
@@ -876,4 +897,13 @@ window.addEventListener('unhandledrejection', avisarFallo);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refreshData(true); loadTiempo(); } });
   registerWorker();
   iniciarArrastrarParaActualizar();
+})();
+
+/* Animación de inicio: vive en index.html y se retira al terminar su fundido. Si no se ve (ya salió en esta sesión o hay «reducir movimiento»), se quita ya. */
+(function retirarInicio() {
+  const inicio = document.getElementById('inicio');
+  if (!inicio) return;
+  if (getComputedStyle(inicio).display === 'none') { inicio.remove(); return; }
+  inicio.addEventListener('animationend', (ev) => { if (ev.target === inicio) inicio.remove(); });
+  setTimeout(() => inicio.remove(), 4500); // por si el navegador no avisa del final de la animación
 })();

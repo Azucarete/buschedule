@@ -16,8 +16,9 @@
   --radius: 24px;
   --shadow: 0 1px 2px rgba(20, 32, 46, .08), 0 4px 14px rgba(20, 32, 46, .06);
 }
+/* Tema oscuro: «auto» sigue al móvil; «claro» y «oscuro» los fija la persona desde Novedades (atributo data-tema en <html>, ver tema.js). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-tema="claro"]) {
     --bg: #091723;
     --card: #112231;
     --ink: #f2f8f3;
@@ -29,8 +30,24 @@
     --warn-bg: #3a2f10;
     --warn-ink: #ffe3a1;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    color-scheme: dark;
   }
 }
+:root[data-tema="oscuro"] {
+  --bg: #091723;
+  --card: #112231;
+  --ink: #f2f8f3;
+  --muted: #b4c3c9;
+  --line: #26394a;
+  --brand: #060f17;
+  --cta: #ff6a5c;
+  --mint: #1b3042;
+  --warn-bg: #3a2f10;
+  --warn-ink: #ffe3a1;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4);
+  color-scheme: dark;
+}
+:root[data-tema="claro"] { color-scheme: light; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -118,7 +135,8 @@ select:focus, input:focus, button:focus-visible { outline: 3px solid color-mix(i
   font: inherit; font-weight: 700; padding: 0 22px; cursor: pointer;
 }
 .btn.primary { background: var(--cta); border-color: transparent; color: #fff; }
-@media (prefers-color-scheme: dark) { .btn.primary { color: #091723; } }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .btn.primary { color: #091723; } }
+:root[data-tema="oscuro"] .btn.primary { color: #091723; }
 .btn.block { width: 100%; }
 .seg { display: flex; background: var(--mint); border-radius: 999px; padding: 4px; gap: 4px; margin-top: 14px; }
 .seg button { flex: 1; min-height: 48px; border: 0; background: transparent; font: inherit; font-weight: 700; color: var(--muted); border-radius: 999px; cursor: pointer; }
@@ -284,3 +302,24 @@ body.compacta .tiempo-main svg { width: 24px; height: 24px; }
   content: ""; position: absolute; top: 8px; left: calc(50% + 12px); width: 12px; height: 12px;
   border-radius: 50%; background: var(--cta); border: 2px solid var(--card);
 }
+
+/* Selector de apariencia (en Novedades) */
+.apariencia { margin: 20px 0 4px; }
+.apariencia strong { display: block; text-align: left; margin-bottom: 8px; }
+.apariencia .seg { margin-top: 0; }
+
+/* Animación de inicio: solo al abrir la app de cero. Solo transform y opacity. Se retira sola (app.js) al acabar. */
+#inicio {
+  position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg); pointer-events: none;
+}
+/* Icono y nombre son un solo bloque con una sola animación: salen siempre a la vez. Arranca cuando tema.js añade «listo». */
+.inicio-marca { display: flex; flex-direction: column; align-items: center; gap: 20px; opacity: 0; }
+.inicio-icono { display: block; width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 0 0 1px var(--line); }
+.inicio-nombre { margin: 0; font-size: 34px; font-weight: 800; color: var(--ink); }
+#inicio.listo { animation: inicio-sale .35s ease-in 1.3s forwards; }
+#inicio.listo .inicio-marca { animation: inicio-marca .55s cubic-bezier(.2, .8, .2, 1) both; }
+.sin-inicio #inicio { display: none; }
+@keyframes inicio-marca { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes inicio-sale { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #inicio { display: none; } }

@@ -3,6 +3,12 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.5.0] - 2026-12-21
+
+### Añadido
+- **Animación de inicio:** al abrir la app de cero sale el icono y el nombre y se desvanece para mostrar el inicio (una vez por sesión; no sale con «reducir movimiento»). El icono va dibujado en el propio HTML. En iPhone, pantalla de arranque del color de la app para todos los modelos (`scripts/generar_inicio.py`, carpeta `docs/inicio/`).
+- **Selector de apariencia** (Auto, Claro, Oscuro) en Novedades; se recuerda la elección (`buschedule.tema`). `docs/tema.js` aplica el tema antes de dibujar, sin parpadeo, y ajusta el color de la barra del navegador.
+
 ## [1.4.1] - 2026-12-20
 
 ### Corregido
