@@ -43,7 +43,7 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 
 ## Funciones
 
-- **Navegación:** barra de cuatro botones abajo (**Inicio**, **Buscar**, **Festivos**, **Novedades**) y cabecera fija que se hace más pequeña al bajar, para saber siempre en qué pantalla estás.
+- **Navegación:** barra de cuatro botones abajo (**Inicio**, **Buscar**, **Festivos**, **Más**) y cabecera fija que se hace más pequeña al bajar, para saber siempre en qué pantalla estás.
 - **El tiempo:** icono, temperatura y viento de San Fernando a la derecha de la cabecera (con Levante / Poniente). Datos de Open-Meteo.
 - **Frase del día:** una frase breve cada día en la parte superior de **Inicio**, con botón para ocultarla. Van incluidas en la app, sin conexión a servicios externos.
 - **Mis trayectos:** guarda tus recorridos habituales y ve las **próximas 3 salidas** nada más abrir la app.
@@ -51,9 +51,9 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 - **Hoy y Mañana:** las próximas salidas de hoy, o el horario completo de mañana para planificar.
 - **Festivos:** autobuses con horario de domingo en los días festivos, con la lista a la vista y aviso de los que faltan por cargar.
 - **Sin conexión:** guarda los últimos horarios en el móvil.
-- **Se actualiza sola:** al abrirla busca versión nueva, avisa de las novedades (y quedan en la pantalla **Novedades**) y se puede arrastrar la pantalla hacia abajo para actualizar a mano. Ver [documentacion/actualizaciones.md](documentacion/actualizaciones.md).
+- **Se actualiza sola:** al abrirla busca versión nueva, avisa de las novedades (y quedan en **Más**, Novedades) y se puede arrastrar la pantalla hacia abajo para actualizar a mano. Ver [documentacion/actualizaciones.md](documentacion/actualizaciones.md).
 - **Siempre al día:** una tarea automática actualiza los horarios cada día.
-- **Tema claro y oscuro:** automático por defecto, o fijado a mano (Auto, Claro, Oscuro) desde Novedades. Iconos propios en SVG.
+- **Tema claro y oscuro:** automático por defecto, o fijado a mano (Auto, Claro, Oscuro) desde **Más**. Iconos propios en SVG.
 - **Pantalla de inicio animada** con el icono y el nombre al abrir la app.
 
 ## Instalar en el móvil

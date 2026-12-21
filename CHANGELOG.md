@@ -3,6 +3,12 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.6.0] - 2026-12-21
+
+### Cambiado
+- El cuarto botón de la barra pasa de **Novedades** a **Más**. Dentro hay una fila para ver las Novedades, el selector de apariencia (Auto, Claro, Oscuro) y el pie (buscar actualización, fuentes y versión), con sitio para futuros botones.
+- Novedades se abre desde Más, lleva botón de volver a Más y ya no lleva pie; la pestaña Más queda marcada también dentro de Novedades.
+
 ## [1.5.0] - 2026-12-21
 
 ### Añadido

@@ -303,9 +303,12 @@ body.compacta .tiempo-main svg { width: 24px; height: 24px; }
   border-radius: 50%; background: var(--cta); border: 2px solid var(--card);
 }
 
-/* Selector de apariencia (en Novedades) */
-.apariencia { margin: 20px 0 4px; }
-.apariencia strong { display: block; text-align: left; margin-bottom: 8px; }
+/* Pantalla Más: fila de enlace y bloque de apariencia */
+.net-btn.fila-mas { width: 100%; }
+.net-btn.fila-mas > .icon:last-child { margin-left: auto; color: var(--muted); }
+.apariencia { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-top: 12px; border-left: 8px solid var(--ink); }
+.apariencia strong { display: block; font-size: 1.15rem; margin-bottom: 2px; }
+.apariencia .ayuda { color: var(--muted); font-size: .9rem; margin: 0 0 12px; }
 .apariencia .seg { margin-top: 0; }
 
 /* Animación de inicio: solo al abrir la app de cero. Solo transform y opacity. Se retira sola (app.js) al acabar. */

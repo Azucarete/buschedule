@@ -29,6 +29,8 @@ const ICONS = {
   snow: '<path d="M7.2 14.5h9.6a3.9 3.9 0 0 0 .7-7.7 5.6 5.6 0 0 0-10.7-1 4.5 4.5 0 0 0 .4 8.7z"/><path d="M8.5 18.5v.01M12 20.3v.01M15.5 18.5v.01"/>',
   fog: '<path d="M4 8h16M6.5 12h13M4 16h16M8 20h9"/>',
   wind: '<path d="M3 9h10.2a2.6 2.6 0 1 0-2.6-2.6M3 13h14.2a2.6 2.6 0 1 1-2.6 2.6M3 17h6"/>',
+  mas: '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17 2 2 0 0 0 1.4-3.4 2 2 0 0 1 1.4-3.4H17a3.5 3.5 0 0 0 3.5-3.5A8.5 8.5 0 0 0 12 3.5z"/><circle cx="7.8" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.4" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="7.6" r=".9" fill="currentColor" stroke="none"/>',
   novedades: '<path d="M12 3l2.2 5.6 5.8 2.2-5.8 2.2L12 18.6 9.8 13 4 10.8l5.8-2.2z"/><path d="M19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
   home: '<path d="M4 11.2L12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-3.8V15h-5.4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
@@ -43,10 +45,13 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.5.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+const APP_VERSION = '1.6.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
 /* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
    sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
 const NOVEDADES = {
+  '1.6.0': [
+    'El botón Novedades de abajo pasa a llamarse Más. Dentro están las Novedades, la apariencia (Auto, Claro u Oscuro) y buscar actualización.',
+  ],
   '1.5.0': [
     'Al abrir la app sale un momento el icono y el nombre, y luego se desvanece para mostrar el inicio.',
     'Nuevo selector de apariencia en Novedades: Auto (sigue al móvil), Claro u Oscuro. Se recuerda la elección.',
@@ -318,6 +323,7 @@ function route() {
   const m = location.hash.match(/^#\/t\/([a-z]+)(?:\/([^/]*))?(?:\/([^/]*))?$/);
   if (location.hash === '#/festivos') return { view: 'holidays' };
   if (location.hash === '#/novedades') return { view: 'news' };
+  if (location.hash === '#/mas') return { view: 'more' };
   if (location.hash === '#/buscar') return { view: 'find' };
   if (m) return { view: 'search', net: m[1], from: m[2] || '', to: m[3] || '' };
   return { view: 'home' };
@@ -328,12 +334,12 @@ function replaceHash(hash) { history.replaceState(null, '', hash); render(); }
 let navInterna = false; // pasa a true en cuanto se navega dentro de la app (entonces "Volver" puede retroceder en el historial)
 window.addEventListener('hashchange', () => { navInterna = true; tomorrow = false; showAll = false; window.scrollTo(0, 0); render(); });
 // Volver desde un horario: a la pantalla de la que se venía (Inicio o Buscar); si se entró por un enlace directo, a Buscar.
-function volver() { if (navInterna && history.length > 1) history.back(); else go('#/buscar'); }
+function volver(destino) { if (navInterna && history.length > 1) history.back(); else go(typeof destino === 'string' ? destino : '#/buscar'); }
 
 /* ---------------------------------------------------------------- vistas */
 function header(title, sub, back, ico, extra) {
   return h('header', { class: 'top' },
-    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: volver }, icon('chevron', 26)) : null,
+    back ? h('button', { class: 'back', 'aria-label': 'Volver', onclick: () => volver(back) }, icon('chevron', 26)) : null,
     ico ? h('span', { class: 'top-ico' }, icon(ico, 28)) : null,
     h('h1', null, title, sub ? h('span', { class: 'sub' }, sub) : null),
     extra);
@@ -377,7 +383,7 @@ function selectorApariencia() {
       opciones.forEach(([v], i) => { botones[i].classList.toggle('on', v === valor); botones[i].setAttribute('aria-pressed', v === valor ? 'true' : 'false'); });
     },
   }, texto));
-  return h('section', { class: 'apariencia' }, h('strong', null, 'Apariencia'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Apariencia' }, botones));
+  return h('section', { class: 'apariencia' }, h('strong', null, 'Apariencia'), h('p', { class: 'ayuda' }, 'Auto sigue al móvil.'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Apariencia' }, botones));
 }
 
 function footer() {
@@ -387,7 +393,6 @@ function footer() {
     upd ? h('div', null, `Horarios actualizados el ${upd.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}.`) : null,
     tren && tren.validTo ? h('div', null, `Tren: datos de Renfe hasta el ${dayLong(fromIso(tren.validTo))}.`) : null,
     h('div', null, 'Se actualizan solos cada día. Fuentes: Renfe, Consorcio de Transportes Bahía de Cádiz y Tranvía de Cádiz a San Fernando y Carraca; el tiempo, de Open-Meteo. Es una ayuda: ante dudas, consulta la web oficial.'),
-    selectorApariencia(),
     h('button', { class: 'btn', onclick: () => refreshData() }, 'Buscar actualización'),
     h('div', { class: 'version' }, `Versión ${APP_VERSION}`));
 }
@@ -596,15 +601,27 @@ const cmpVersion = (a, b) => {
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
   return 0;
 };
+/* Pantalla Más: lo que no se usa cada día. Para un botón nuevo, añade aquí una fila (y su ruta si lleva a otra pantalla). */
+function renderMore() {
+  return h('div', null,
+    header('Más', 'Novedades y apariencia', false, 'mas'),
+    h('main', null,
+      h('button', { class: 'net-btn fila-mas', style: '--accent:var(--ink)', onclick: () => go('#/novedades') },
+        h('span', { class: 'ico' }, icon('novedades', 30)),
+        h('div', null, h('b', null, 'Novedades'), h('span', null, `Cambios de cada versión · ${APP_VERSION}`)),
+        icon('arrow', 22)),
+      selectorApariencia()),
+    footer());
+}
+
 function renderNews() {
   const versiones = Object.keys(NOVEDADES).sort((a, b) => cmpVersion(b, a));
   return h('div', null,
-    header('Novedades', `Versión ${APP_VERSION}`, false, 'novedades'),
+    header('Novedades', `Versión ${APP_VERSION}`, '#/mas', 'novedades'),
     h('main', null,
       versiones.map((v) => h('section', { class: 'card novedad', style: '--accent:var(--brand)' },
         h('h3', null, `Versión ${v}`),
-        h('ul', null, NOVEDADES[v].map((t) => h('li', null, t)))))),
-    footer());
+        h('ul', null, NOVEDADES[v].map((t) => h('li', null, t)))))));
 }
 
 function render() {
@@ -614,6 +631,7 @@ function render() {
   const view = r.view === 'search' ? renderSearch(r)
     : r.view === 'find' ? renderFind()
     : r.view === 'holidays' ? renderHolidays()
+    : r.view === 'more' ? renderMore()
     : r.view === 'news' ? renderNews()
     : renderHome();
   $app.replaceChildren(view);
@@ -628,7 +646,7 @@ const PESTANAS = [
   { id: 'home', hash: '#/', texto: 'Inicio', ico: 'home' },
   { id: 'find', hash: '#/buscar', texto: 'Buscar', ico: 'search' },
   { id: 'holidays', hash: '#/festivos', texto: 'Festivos', ico: 'calendar' },
-  { id: 'news', hash: '#/novedades', texto: 'Novedades', ico: 'novedades' },
+  { id: 'more', hash: '#/mas', texto: 'Más', ico: 'mas' },
 ];
 let barraBotones = null;
 function pintarBarra(vista) {
@@ -637,7 +655,7 @@ function pintarBarra(vista) {
       h('span', { class: 'pill' }, icon(p.ico, 26)), p.texto));
     document.body.append(h('nav', { class: 'barra', 'aria-label': 'Secciones' }, h('div', { class: 'barra-int' }, barraBotones)));
   }
-  const activa = vista === 'search' ? 'find' : vista; // dentro de un horario sigue marcado Buscar
+  const activa = vista === 'search' ? 'find' : vista === 'news' ? 'more' : vista; // dentro de un horario sigue marcado Buscar, y dentro de Novedades, Más
   PESTANAS.forEach((p, i) => {
     const b = barraBotones[i];
     if (p.id === activa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
