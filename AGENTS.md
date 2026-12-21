@@ -12,7 +12,7 @@ App familiar (PWA estática) con horarios de urbano e interurbano de San Fernand
 ## Versiones y releases
 - Versionado SemVer; cada versión tiene su entrada en `CHANGELOG.md` (formato Keep a Changelog, en español) y una release de GitHub con tag `vX.Y.Z` y las mismas notas.
 - Al publicar: actualizar `CHANGELOG.md` → commit → `git tag -a vX.Y.Z` → `git push --follow-tags` → `gh release create vX.Y.Z --notes-file …`.
-- Las capturas del README están en `assets/screenshots/` (móvil 375×812); si cambia mucho la interfaz, rehacerlas.
+- Las capturas del README están en `assets/screenshots/` (móvil 375×812); si cambia mucho la interfaz, rehacerlas. **GitHub guarda las imágenes en caché por su nombre:** al rehacerlas, cambia el nombre (`-v2`, `-v3`…) en `assets/screenshots/` y en el README, o seguirá enseñando las antiguas. Capturas hechas con Chrome headless por CDP a 375×812, modo claro.
 
 ## Estilo visual
 Basado en la referencia **Monzo** de `E:\Documentos\013 CLAUDE\DESIGNS MD\refero-styles\monzo-e8a1d114.md` (lienzo menta `#f2f8f3`, tarjetas blancas, botones en píldora, un coral de acento). Adaptaciones por accesibilidad: coral oscurecido (`#d63a2c`) para que el texto blanco tenga contraste, texto secundario más oscuro que el de la referencia, sin el interletrado negativo de Monzo, y colores por transporte (verde/naranja/azul) solo como identificador. Hay tema oscuro automático y selector Auto/Claro/Oscuro (ver «Tema e inicio»). Si se cambia el estilo, mantener contraste ≥ 4,5:1 y objetivos táctiles ≥ 48 px.
