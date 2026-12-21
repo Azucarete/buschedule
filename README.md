@@ -33,10 +33,11 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 <div align="center">
 <table>
 <tr>
-<td align="center"><img src="assets/screenshots/01-inicio.jpg" width="220" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Solo tus trayectos guardados</sub></td>
-<td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="220" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Línea y sentido</sub></td>
-<td align="center"><img src="assets/screenshots/03-urbano.jpg" width="220" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Línea y sentido</sub></td>
-<td align="center"><img src="assets/screenshots/04-festivos.jpg" width="220" alt="Sección de festivos"><br><sub><b>Festivos</b><br>Días con horario de domingo</sub></td>
+<td align="center"><img src="assets/screenshots/01-inicio.jpg" width="170" alt="Pantalla de inicio con trayectos favoritos"><br><sub><b>Inicio</b><br>Solo tus trayectos guardados</sub></td>
+<td align="center"><img src="assets/screenshots/02-interurbano.jpg" width="170" alt="Búsqueda en el interurbano"><br><sub><b>Interurbano</b><br>Línea y sentido</sub></td>
+<td align="center"><img src="assets/screenshots/03-urbano.jpg" width="170" alt="Búsqueda en el urbano"><br><sub><b>Urbano</b><br>Línea y sentido</sub></td>
+<td align="center"><img src="assets/screenshots/04-festivos.jpg" width="170" alt="Sección de festivos"><br><sub><b>Festivos</b><br>Días con horario de domingo</sub></td>
+<td align="center"><img src="assets/screenshots/05-mas.jpg" width="170" alt="Pantalla Más con novedades y apariencia"><br><sub><b>Más</b><br>Novedades y apariencia</sub></td>
 </tr>
 </table>
 </div>
