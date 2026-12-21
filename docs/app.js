@@ -30,7 +30,6 @@ const ICONS = {
   fog: '<path d="M4 8h16M6.5 12h13M4 16h16M8 20h9"/>',
   wind: '<path d="M3 9h10.2a2.6 2.6 0 1 0-2.6-2.6M3 13h14.2a2.6 2.6 0 1 1-2.6 2.6M3 17h6"/>',
   mas: '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
-  palette: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17 2 2 0 0 0 1.4-3.4 2 2 0 0 1 1.4-3.4H17a3.5 3.5 0 0 0 3.5-3.5A8.5 8.5 0 0 0 12 3.5z"/><circle cx="7.8" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.4" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="7.6" r=".9" fill="currentColor" stroke="none"/>',
   novedades: '<path d="M12 3l2.2 5.6 5.8 2.2-5.8 2.2L12 18.6 9.8 13 4 10.8l5.8-2.2z"/><path d="M19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 4v5h-5"/>',
   home: '<path d="M4 11.2L12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5h-3.8V15h-5.4v5.5H5.5A1.5 1.5 0 0 1 4 19z"/>',
@@ -58,7 +57,7 @@ const NOVEDADES = {
   ],
   '1.5.0': [
     'Al abrir la app sale un momento el icono y el nombre, y luego se desvanece para mostrar el inicio.',
-    'Nuevo selector de apariencia en Novedades: Auto (sigue al móvil), Claro u Oscuro. Se recuerda la elección.',
+    'Nuevo selector de apariencia: Auto (sigue al móvil), Claro u Oscuro. Se recuerda la elección.',
   ],
   '1.4.1': [
     'La pantalla ya no se desplaza de más cuando no hay nada debajo.',

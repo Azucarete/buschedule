@@ -1,6 +1,6 @@
 // Rehace las capturas del README: abre la app (servidor local en el puerto 8765) en Chrome headless a 375x812, hace una
-// captura por pantalla y las junta, alineadas y con su pie, en UNA sola imagen (assets/screenshots/capturas-vN.jpg).
-// Se junta en una imagen porque las tablas de GitHub reparten mal las columnas y las capturas salían desiguales.
+// captura por pantalla y las junta, alineadas y con su pie, en UNA sola imagen (assets/screenshots/capturas-vN.png).
+// Es un PNG con fondo transparente (sin sobresaltar en el modo oscuro de GitHub; los textos son grises medios, legibles en claro y oscuro). Se junta en una imagen porque las tablas de GitHub reparten mal las columnas y las capturas salían desiguales.
 // Requisitos: Node 22+, Chrome, y el servidor en marcha:  python -m http.server 8765 --directory docs
 // Uso:  node scripts/hacer_capturas.mjs 3      (el número es la versión del nombre: cambiarlo salta la caché de GitHub)
 import { spawn } from 'node:child_process';
@@ -51,21 +51,22 @@ for (const [ruta, titulo, pie] of PANTALLAS) {
 // 2) todas juntas en una imagen: mismo tamaño, misma altura y pies en el mismo sitio
 const W = 1000, ancho = 176, hueco = 14;
 const html = `<!DOCTYPE html><meta charset="utf-8"><style>
- body{margin:0;background:#f2f8f3;font:15px/1.3 "Segoe UI",Inter,system-ui,sans-serif;color:#091723}
+ body{margin:0;background:transparent;font:15px/1.3 "Segoe UI",Inter,system-ui,sans-serif;color:#7d8590}
  .fila{display:flex;justify-content:center;gap:${hueco}px;padding:24px 20px 20px}
  .col{width:${ancho}px;text-align:center}
- img{display:block;width:${ancho}px;border-radius:16px;box-shadow:0 0 0 1px #d6e2d8,0 4px 14px rgba(20,32,46,.12)}
+ img{display:block;width:${ancho}px;border-radius:16px;box-shadow:0 0 0 1px rgba(128,128,128,.4)}
  b{display:block;margin-top:12px;font-size:16px}
- span{display:block;color:#3f515b;font-size:13px;margin-top:2px;min-height:34px}
+ span{display:block;font-size:13px;margin-top:2px;min-height:34px}
 </style><div class="fila">${fotos.map((f) => `<div class="col"><img src="data:image/jpeg;base64,${f.datos}"><b>${f.titulo}</b><span>${f.pie}</span></div>`).join('')}</div>`;
 await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: 700, deviceScaleFactor: 2, mobile: false });
+await cdp('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } }); // fondo transparente
 await cdp('Page.navigate', { url: 'about:blank' }); await espera(300);
 const arbol = (await cdp('Page.getFrameTree')).result.frameTree.frame.id;
 await cdp('Page.setDocumentContent', { frameId: arbol, html }); await espera(800);
 const alto = await ev('Math.ceil(document.querySelector(".fila").getBoundingClientRect().height)');
-const r = await cdp('Page.captureScreenshot', { format: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: W, height: alto, scale: 1 } });
-for (const f of readdirSync(SALIDA)) if (/\.jpg$/.test(f)) unlinkSync(join(SALIDA, f)); // fuera las capturas antiguas
-const nombre = `capturas-v${N}.jpg`;
+const r = await cdp('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: W, height: alto, scale: 1 } });
+for (const f of readdirSync(SALIDA)) if (/\.(jpg|png)$/.test(f)) unlinkSync(join(SALIDA, f)); // fuera las capturas antiguas
+const nombre = `capturas-v${N}.png`;
 writeFileSync(join(SALIDA, nombre), Buffer.from(r.result.data, 'base64'));
 console.log('Escrito assets/screenshots/' + nombre, `(${W}x${alto} puntos)`);
 ws.close(); proc.kill(); process.exit(0);

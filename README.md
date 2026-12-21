@@ -30,7 +30,7 @@ Una app web instalable (PWA) que funciona igual en **iPhone y Android**, sin tie
 
 ## Capturas
 
-<p align="center"><img src="assets/screenshots/capturas-v3.jpg" width="900" alt="Capturas de la app: Inicio, Interurbano, Urbano, Festivos y Más"></p>
+<p align="center"><img src="assets/screenshots/capturas-v4.png" width="900" alt="Capturas de la app: Inicio, Interurbano, Urbano, Festivos y Más"></p>
 
 ## Funciones
 
@@ -91,12 +91,16 @@ flowchart LR
 
 ```
 docs/                  La app (es lo que se publica en GitHub Pages)
+  app.js, styles.css   Lógica y estilos; tema.js aplica el tema antes de dibujar
+  inicio/              Pantallas de arranque de iPhone (generadas)
   data/schedules.json  Horarios generados (no editar a mano)
   data/frases.json     Frase del día, una por fecha (se edita a mano)
 config/sources.json    Fuentes, líneas y estaciones
 config/holidays.json   Festivos (fechas, nombres y avisos pendientes)
 scripts/build_data.py  Descarga y convierte las fuentes
 scripts/make_icons.py  Genera los iconos de la app instalada
+scripts/generar_inicio.py  Genera las pantallas de arranque de iPhone
+scripts/hacer_capturas.mjs Rehace las capturas de este README
 .github/workflows/     Actualización diaria de los horarios
 documentacion/        Cómo se actualiza la app y notas de seguridad
 assets/                Capturas y QR de este README

@@ -27,7 +27,7 @@ Con la pantalla arriba del todo, arrastrar hacia abajo (umbral: unos 96 px de de
 4. Si cambia la lista `SHELL` del service worker, ajustarla.
 
 ## Datos del usuario
-Los trayectos favoritos están en `localStorage` (`buschedule.favs.v1`). Una actualización reemplaza el código, no los datos. Si una versión cambia su forma, escribir una migración (como `migrateFavs()`).
+Los trayectos favoritos están en `localStorage` (`buschedule.favs.v1`), junto con la apariencia, la frase oculta y la versión vista (lista completa de claves en AGENTS.md). Una actualización reemplaza el código, no los datos. Si una versión cambia su forma, escribir una migración (como `migrateFavs()`).
 
 ## Si la publicación en GitHub Pages falla
 Con «No artifacts named github-pages» o «Multiple artifacts»: **no** usar `gh run rerun --failed`. Esperar unos segundos y lanzar una ejecución nueva (`gh workflow run <workflow> --ref main`), y comprobar después que la web sirve la versión nueva (`APP_VERSION` en `app.js` y `CACHE` en `sw.js`). (Buschedule publica `docs/` desde la rama `main` con el Pages integrado de GitHub; si ahí falla, revisar la pestaña Actions.)

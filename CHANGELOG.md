@@ -119,6 +119,11 @@ Primera versión publicada.
 - Línea 1 del urbano: en domingos y festivos con el Centro Comercial abierto hay salidas extra que solo constan en el PDF oficial.
 - Faltan los 2 festivos locales de San Fernando de 2027 (aún no publicados).
 
+[1.6.1]: https://github.com/Azucarete/buschedule/releases/tag/v1.6.1
+[1.6.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.6.0
+[1.5.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.5.0
+[1.4.1]: https://github.com/Azucarete/buschedule/releases/tag/v1.4.1
+[1.4.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.4.0
 [1.3.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Azucarete/buschedule/releases/tag/v1.1.0
