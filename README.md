@@ -101,6 +101,7 @@ scripts/build_data.py  Descarga y convierte las fuentes
 scripts/make_icons.py  Genera los iconos de la app instalada
 scripts/generar_inicio.py  Genera las pantallas de arranque de iPhone
 scripts/hacer_capturas.mjs Rehace las capturas de este README
+scripts/hacer_social.mjs   Genera la imagen de vista previa al compartir (docs/social-preview.jpg)
 .github/workflows/     Actualización diaria de los horarios
 documentacion/        Cómo se actualiza la app y notas de seguridad
 assets/                Capturas y QR de este README
