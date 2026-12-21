@@ -3,6 +3,12 @@
 Todos los cambios relevantes de este proyecto se documentan aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [1.6.1] - 2026-12-21
+
+### Corregido
+- **Frase del día:** se pide a la vez que los horarios y la primera pantalla la espera hasta 1,2 s, así que sale en su sitio y no aparece de golpe empujando el resto. Con red muy lenta sale sin ella y la tarjeta entra después con un fundido.
+- **Cabecera:** al hacerse pequeña o grande con el scroll ya no cambia de golpe: padding, letra, iconos, subtítulo y viento se animan juntos (0,4 s, curva `--suave`).
+
 ## [1.6.0] - 2026-12-21
 
 ### Cambiado

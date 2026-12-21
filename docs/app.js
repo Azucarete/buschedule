@@ -45,10 +45,14 @@ function icon(name, size = 22, filled = false) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">${ICONS[name]}</svg>`;
   return span;
 }
-const APP_VERSION = '1.6.0'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
+const APP_VERSION = '1.6.1'; // súbelo junto con CACHE en sw.js, NOVEDADES y el CHANGELOG
 /* Qué ha cambiado en cada versión, en frases sencillas. Cada versión nueva DEBE añadir su entrada:
    sin entrada no hay aviso al actualizarse (ver docs/actualizaciones.md). */
 const NOVEDADES = {
+  '1.6.1': [
+    'La cabecera se hace pequeña y grande con suavidad al bajar y subir la pantalla, en vez de dar un salto.',
+    'La frase del día sale ya con la primera pantalla, sin aparecer de golpe un instante después.',
+  ],
   '1.6.0': [
     'El botón Novedades de abajo pasa a llamarse Más. Dentro están las Novedades, la apariencia (Auto, Claro u Oscuro) y buscar actualización.',
   ],
@@ -116,6 +120,7 @@ let holidayNames = {};
 let holidaysPending = '';
 let tomorrow = false; // false = hoy · true = ver el día siguiente
 let showAll = false;
+let fraseTardia = false; // true solo al pintar la frase cuando llegó después de la primera pantalla (entra con fundido)
 let FRASES = null; // {fecha ISO: frase}; si no carga, la tarjeta simplemente no se muestra
 let TIEMPO = null; // {t, temp, code, wind, dir, day}; si no hay datos recientes, no se muestra
 
@@ -412,7 +417,7 @@ function fraseCard(now) {
   const texto = fraseDeHoy(now);
   const iso = isoOf(now);
   if (!texto || fraseOculta(iso)) return null;
-  return h('section', { class: 'frase', 'aria-label': 'Frase del día' },
+  return h('section', { class: 'frase' + (fraseTardia ? ' tardia' : ''), 'aria-label': 'Frase del día' },
     h('div', { class: 'frase-head' },
       icon('quote', 22),
       h('span', null, 'Frase del día'),
@@ -689,13 +694,13 @@ async function loadData(fresh) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
-/* Las frases se piden aparte y sin bloquear: si falla, la app funciona igual sin la tarjeta. */
+/* Las frases se piden a la vez que los horarios y la primera pantalla las espera un instante (ver init), para que la tarjeta
+   salga ya en su sitio y no empuje el resto al aparecer. Si falla, la app funciona igual sin la tarjeta. */
 async function loadFrases() {
   try {
     const res = await fetch(FRASES_URL);
     if (!res.ok) return;
     FRASES = await res.json();
-    render();
   } catch (e) { /* sin frases */ }
 }
 /* El tiempo se guarda en el móvil para mostrarlo al instante y se renueva cada 15 min como mucho. */
@@ -901,10 +906,13 @@ window.addEventListener('unhandledrejection', avisarFallo);
 (async function init() {
   $app.append(h('main', null, h('p', { class: 'empty' }, 'Cargando horarios…')));
   try {
+    const frases = loadFrases(); // arranca ya, en paralelo con los horarios
     applyData(await loadData(false));
     readTiempoCache();
+    // Se espera a las frases como mucho 1,2 s: con red lenta la pantalla sale sin ellas y la tarjeta entra después con un fundido.
+    await Promise.race([frases, new Promise((r) => setTimeout(r, 1200))]);
     render();
-    loadFrases();
+    frases.then(() => { if (FRASES && !document.querySelector('.frase') && route().view === 'home') { fraseTardia = true; render(); fraseTardia = false; } });
     loadTiempo();
   } catch (e) {
     $app.replaceChildren(h('main', null, h('div', { class: 'notice' }, 'No se pudieron cargar los horarios. Comprueba la conexión y vuelve a abrir la app.')));
